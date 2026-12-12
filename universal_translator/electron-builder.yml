@@ -1,0 +1,27 @@
+appId: local.gametranslator.workbench
+productName: HoshiMew
+executableName: HoshiMew
+files:
+  - desktop.cjs
+  - preload.cjs
+  - app.ico
+extraResources:
+  - from: ../LICENSE
+    to: LICENSE-project.txt
+  - from: ../THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+  - from: .build/translator-backend
+    to: backend
+win:
+  icon: app.ico
+  target: nsis
+  artifactName: HoshiMew-Setup-${version}-${arch}.${ext}
+nsis:
+  shortcutName: HoshiMew · 星喵译坊
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  installerLanguages:
+    - zh_CN
+  language: '2052'

@@ -1,0 +1,17 @@
+{
+  "name": "hoshimew",
+  "version": "1.1.1",
+  "private": true,
+  "license": "MIT",
+  "description": "HoshiMew · 星喵译坊 · AI game localization editor",
+  "main": "desktop.cjs",
+  "scripts": {
+    "start": "electron .",
+    "web": "cd .. && python -m universal_translator.server --open",
+    "build:win": "powershell -WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File build.ps1"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  }
+}

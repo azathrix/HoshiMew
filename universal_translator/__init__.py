@@ -1,0 +1,1 @@
+"""Local game translation workbench."""

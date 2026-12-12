@@ -1,0 +1,928 @@
+{
+  "version": 1,
+  "clientVersion": "359.1326",
+  "resourceVersion": 126112501,
+  "sourceSha256": "3284bc38a780c88cb19a75efae2243db96a2948d7cf111ce79836d3a00c6bac7",
+  "tables": {
+    "ACHIEVE": [
+      "_Name",
+      "_Summary",
+      "_Descript"
+    ],
+    "ACHIEVE_MISSION": [
+      "_Mission_String"
+    ],
+    "ACTION_INTERFACE": [
+      "_Name",
+      "_Description"
+    ],
+    "ADVENTURE_EVENT": [
+      "_Event_Name",
+      "_Event_Description"
+    ],
+    "ADVENTURE_STAGE": [
+      "_StageName"
+    ],
+    "AFTERIMAGE": [
+      "_Des"
+    ],
+    "AFTERIMAGE_DETAIL": [
+      "_Des"
+    ],
+    "AUCTION_ITEM": [
+      "_Auction_Large_String",
+      "_Auction_Small_String"
+    ],
+    "AUCTION_SEARCH": [
+      "_Name"
+    ],
+    "AWAKEN_MISSION": [
+      "_Mission_Name",
+      "_Mission_Description"
+    ],
+    "AWAKEN_SKILL": [
+      "_name",
+      "_description",
+      "_Keyword"
+    ],
+    "AWAKEN_TREE": [
+      "_itemslot_name",
+      "_itemslot_description"
+    ],
+    "BATTLEPASS_INFO": [
+      "_Title"
+    ],
+    "BATTLEPASS_MISSION": [
+      "_Mission_Name",
+      "_Mission_Description"
+    ],
+    "BEAUTY_SHOP": [
+      "_Explanation",
+      "_Name"
+    ],
+    "CARDBINDER": [
+      "_Open_Message"
+    ],
+    "CASHSHOP_HELP": [
+      "_Test",
+      "_Text"
+    ],
+    "CASH_SHOP": [
+      "_Name",
+      "_Description"
+    ],
+    "CASH_SHOP_BURNING": [
+      "_Name",
+      "_Description"
+    ],
+    "CHALLENGE_DETAIL": [
+      "_Challenge_Name",
+      "_Challenge_Level",
+      "_Challenge_Description1",
+      "_Challenge_Description2"
+    ],
+    "CHAT_COLOR": [
+      "_ChatName"
+    ],
+    "CHAT_COMMAND": [
+      "_ChatKey"
+    ],
+    "CHAT_TYPE": [
+      "_InputFormat",
+      "_OutputFormat"
+    ],
+    "CLASS_DOKKEABI": [
+      "_Summon_Name",
+      "_Summon_Description",
+      "_Teleport_Name",
+      "_Teleport_Description"
+    ],
+    "CLASS_EFFECT": [
+      "_Message"
+    ],
+    "CLASS_GATESKILL": [
+      "_Gate_Name",
+      "_Gate_Description"
+    ],
+    "CLASS_IDOL": [
+      "_Disable_Description"
+    ],
+    "CLASS_NAME": [
+      "_String"
+    ],
+    "CLASS_REQ": [
+      "_ClassString"
+    ],
+    "CLASS_STRING": [
+      "_String"
+    ],
+    "CLASS_SWITCH": [
+      "_Class_Description",
+      "_Class_BDescription",
+      "_Require_Error_Message"
+    ],
+    "CLOSET": [
+      "_Explanation",
+      "_Name",
+      "_Description"
+    ],
+    "CLOSET_SET": [
+      "_Explanation",
+      "_Name",
+      "_Description"
+    ],
+    "CLOSET_SETITEM": [
+      "_SetName"
+    ],
+    "COLLECT_MOB": [
+      "_Des"
+    ],
+    "COLOURING": [
+      "_Description"
+    ],
+    "COOLTIME_INFO": [
+      "_Description"
+    ],
+    "CP_EVENT_MISSION": [
+      "_Notice"
+    ],
+    "CREATEAVATAR": [
+      "_HairExplain",
+      "_HairColorExplain",
+      "_ExpressionExplain",
+      "_ExpressionColorExplain",
+      "_SkinExplain",
+      "_BlouseExplain",
+      "_PantsExplain"
+    ],
+    "CROP": [
+      "_Crop_Talk1",
+      "_Crop_Talk2",
+      "_Crop_Talk3",
+      "_Crop_Talk4"
+    ],
+    "CUTIN_TALK": [
+      "_Message"
+    ],
+    "DECORATE": [
+      "_Name",
+      "_Activation_Description",
+      "_Deactivation_Description1",
+      "_Deactivation_Description2",
+      "_Description"
+    ],
+    "DECORATE_MOTION": [
+      "_Name",
+      "_Description",
+      "_Activation_Description",
+      "_Deactivation_Description1",
+      "_Deactivation_Description2"
+    ],
+    "D_POINT_MISSION": [
+      "_Mission_Description"
+    ],
+    "D_POINT_TYPE": [
+      "_Description",
+      "_SetDescription"
+    ],
+    "EFFECT": [
+      "_Name",
+      "_Description",
+      "_Buff_Name",
+      "_Buff_Description"
+    ],
+    "EQUIP_POTENTIAL_OPTION": [
+      "_Name_Preview",
+      "_Name"
+    ],
+    "EVENT_INFO": [
+      "_Title",
+      "_Descript"
+    ],
+    "EVENT_INFO_ATTEND": [
+      "_Descript"
+    ],
+    "EVENT_INFO_RANK": [
+      "_Descript"
+    ],
+    "EVENT_MINI1": [
+      "_Descript"
+    ],
+    "EVENT_MISSION_DETAIL": [
+      "_Event_Mission_Name",
+      "_Event_Mission_Description"
+    ],
+    "EVENT_NEWRETURN": [
+      "_Event_Mission_Name",
+      "_Event_Mission_Description"
+    ],
+    "FISHING_NPC": [
+      "_Des"
+    ],
+    "FLAG_ACCOUNT": [
+      "_Nols"
+    ],
+    "FLAG_INFO": [
+      "_Nols"
+    ],
+    "FX_GROUP_ROBOT": [
+      "_Description"
+    ],
+    "GAMBLE": [
+      "_Description",
+      "_Error_Message1-1",
+      "_Error_Message1-2"
+    ],
+    "GAMBLE_PREMIUM": [
+      "_Title",
+      "_DeleteString"
+    ],
+    "GAMBLE_REWARD": [
+      "_Reward_Message"
+    ],
+    "GIFT_CONNECT": [
+      "_Message"
+    ],
+    "GIFT_INFO": [
+      "_Subject",
+      "_Description",
+      "_ItemName",
+      "_ItemName2",
+      "_ItemName3",
+      "_ItemName4",
+      "_ItemName5"
+    ],
+    "GLOBAL_MOB": [
+      "_Message1_1",
+      "_Message1_2",
+      "_Message1_3",
+      "_Message2_1",
+      "_Message2_2",
+      "_Message2_3",
+      "_Message3_1",
+      "_Message3_2",
+      "_Message3_3",
+      "_Name"
+    ],
+    "GLOBAL_STRING": [
+      "_STRING"
+    ],
+    "GLORY_LEVEL": [
+      "String"
+    ],
+    "GM_NOTICE_ICON": [
+      "_Name"
+    ],
+    "GUIDEBOOK": [
+      "_LvSection",
+      "_Name",
+      "_TipMessage",
+      "_Search"
+    ],
+    "GUIDE_BOOK": [
+      "_Subject",
+      "_Content"
+    ],
+    "GUIDE_GROUP": [
+      "_Text"
+    ],
+    "GUIDE_ITEM": [
+      "_Text",
+      "_Description",
+      "_ItemID1_String",
+      "_ItemID2_String",
+      "_ItemID3_String",
+      "_ItemID4_String",
+      "_ItemID5_String",
+      "_ItemID6_String",
+      "_ItemID7_String",
+      "_ItemID8_String"
+    ],
+    "GUIDE_MISSION": [
+      "_Name",
+      "_Mission_Description1",
+      "_Mission_Description2",
+      "_Mission_Description3"
+    ],
+    "GUIDE_PORTAL": [
+      "_Text"
+    ],
+    "GUIDE_TODO": [
+      "_Name",
+      "_Description",
+      "_TipMessage"
+    ],
+    "GUILD_CI": [
+      "_Description"
+    ],
+    "GUILD_DECORATE": [
+      "_Name",
+      "_Description"
+    ],
+    "GUILD_PLAY": [
+      "_Play_Description"
+    ],
+    "GUILD_SKILL": [
+      "_Name",
+      "_Description"
+    ],
+    "HELP": [
+      "_Name"
+    ],
+    "HELP_MENU": [
+      "_Name"
+    ],
+    "HELP_UIBTN": [
+      "_HelpmenuTxt"
+    ],
+    "HERO_OPTION": [
+      "_Name",
+      "_Storage_Name",
+      "_Option_Txt"
+    ],
+    "INDUN": [
+      "_Ind_String",
+      "_Level1_Description",
+      "_Level2_Description",
+      "_Level3_Description",
+      "_Level4_Description",
+      "_Level5_Description"
+    ],
+    "INDUN_GROUP": [
+      "_Group_Name"
+    ],
+    "INDUN_MISSION": [
+      "_string"
+    ],
+    "ITEM_1": [
+      "_Name",
+      "_Description",
+      "_Use_Type",
+      "_CashType"
+    ],
+    "ITEM_2": [
+      "_Name",
+      "_Description",
+      "_Use_Type",
+      "_CashType"
+    ],
+    "ITEM_3": [
+      "_Name",
+      "_Description",
+      "_Use_Type",
+      "_CashType"
+    ],
+    "ITEM_ADD_TIME": [
+      "_Description"
+    ],
+    "ITEM_CREATE_RECIPE": [
+      "_Name",
+      "_Description"
+    ],
+    "ITEM_CREATE_RECIPE_SPECIAL": [
+      "_Name",
+      "_Description"
+    ],
+    "ITEM_ENCHANT": [
+      "_Description"
+    ],
+    "ITEM_EVOLVING": [
+      "_Name"
+    ],
+    "ITEM_OPTION": [
+      "_Name",
+      "_Description"
+    ],
+    "ITEM_SEAL": [
+      "_Name"
+    ],
+    "ITEM_UPGRADE": [
+      "_Description",
+      "_Result_massage"
+    ],
+    "KEY_DEFAULT": [
+      "_INSTRUCTION"
+    ],
+    "KEY_Y": [
+      "_INSTRUCTION"
+    ],
+    "LEARN_SKILL": [
+      "_Name",
+      "_Description",
+      "_Message",
+      "_ErrorMessage_Require1",
+      "_ErrorMessage_Require2",
+      "_ErrorMessage_Require3",
+      "_ErrorMessage_Require4",
+      "_ErrorMessage_Require6"
+    ],
+    "LEGEND_SKILL": [
+      "_QuestGroup1_Name",
+      "_QuestGroup2_Name",
+      "_QuestGroup3_Name",
+      "_QuestGroup4_Name",
+      "_QuestGroup5_Name",
+      "_QuestGroup6_Name",
+      "_QuestGroup7_Name",
+      "_Skip_Message",
+      "_Skip_Error_Message"
+    ],
+    "LEGEND_SKILL_QUESTLIST": [
+      "_Name"
+    ],
+    "LEVEL_UP_EVENT": [
+      "_Message"
+    ],
+    "LIMIT_SKILL": [
+      "_Name",
+      "_Tooltip_Name",
+      "_Description"
+    ],
+    "LOVE_LEVEL": [
+      "_String"
+    ],
+    "LOVE_WEDDING_MOTION": [
+      "_Des_Man",
+      "_Des_Woman"
+    ],
+    "MAPEVENT": [
+      "_Name",
+      "_TipMessage",
+      "_Description",
+      "_Title",
+      "_ErrorMessage"
+    ],
+    "MAP_INFO": [
+      "_Name"
+    ],
+    "MENU_TOOLTIP": [
+      "_Name",
+      "_Description"
+    ],
+    "MOBBASE": [
+      "_Name"
+    ],
+    "NOTICE_RANDOM": [
+      "_Message"
+    ],
+    "NPC": [
+      "_Npcname",
+      "_Message",
+      "_Text1",
+      "_Text2",
+      "_Text3",
+      "_Text4",
+      "_Text5",
+      "_Text6"
+    ],
+    "NPCTALK": [
+      "_NpcName",
+      "_Message",
+      "_Question1",
+      "_Question2",
+      "_Question3",
+      "_Question4",
+      "_Question5",
+      "_Question6"
+    ],
+    "NPCTRADE": [
+      "Message"
+    ],
+    "NPCTRADE_LIST": [
+      "_GroupName1",
+      "_GroupName2",
+      "_GroupName3",
+      "_GroupName4",
+      "_GroupName5",
+      "_GroupName6",
+      "_GroupName7",
+      "_GroupName8",
+      "_GroupName9",
+      "_GroupName10",
+      "_GroupName11",
+      "_GroupName12",
+      "_GroupName13",
+      "_GroupName14",
+      "_GroupName15",
+      "_GroupName16",
+      "_GroupName17"
+    ],
+    "NPC_EVENT": [
+      "_EventName",
+      "_ErrMessage"
+    ],
+    "NPC_EVENT_DETAIL": [
+      "_ItemName",
+      "_Description",
+      "_ErrMessage"
+    ],
+    "NPC_EVENT_LIST": [
+      "_Message"
+    ],
+    "NPC_GIFT": [
+      "_Message"
+    ],
+    "NPC_GUILD": [
+      "_Message"
+    ],
+    "NPC_PORTAL": [
+      "_Message"
+    ],
+    "NPC_STORAGE": [
+      "_Message"
+    ],
+    "OPTION_GROUP": [
+      "_Option_Description"
+    ],
+    "PARTNER": [
+      "_Partner_Name"
+    ],
+    "PARTNER_AWAKEN_MASTERY": [
+      "_Name",
+      "_Description"
+    ],
+    "PARTNER_SKILL": [
+      "_Skill_Name",
+      "_Description",
+      "_UIDescription"
+    ],
+    "PARTNER_TAMING": [
+      "_Partner_Name"
+    ],
+    "PARTNER_TRAINING": [
+      "_Training_Name",
+      "_Description"
+    ],
+    "PATTERN": [
+      "_PatternSlot",
+      "_Description",
+      "_Pattern_Name"
+    ],
+    "PATTERN_GROUP": [
+      "_Description"
+    ],
+    "PET_FARM_EXCHANGE": [
+      "_Name",
+      "_Desc"
+    ],
+    "PET_FARM_SYS": [
+      "_Name",
+      "_Desc"
+    ],
+    "PET_SKILL": [
+      "_Name",
+      "_Description"
+    ],
+    "PET_SKILL_TYPE": [
+      "_Name"
+    ],
+    "PET_TALK": [
+      "_Name",
+      "_Talk1",
+      "_Talk2",
+      "_Talk3",
+      "_Talk4",
+      "_Talk5"
+    ],
+    "PET_TRANSITION": [
+      "_Description"
+    ],
+    "PORTAL_DETAIL": [
+      "_Name",
+      "_ErrMessage",
+      "_Description"
+    ],
+    "PRIVATE_STORE": [
+      "_Description"
+    ],
+    "PRIZE": [
+      "_Message"
+    ],
+    "PROLOGUE_FX_GROUP": [
+      "_Description"
+    ],
+    "PROLOGUE_FX_UNIT": [
+      "_Description"
+    ],
+    "PROLOGUE_MESS": [
+      "_Text",
+      "_Help"
+    ],
+    "PROXY_STORE": [
+      "_Description"
+    ],
+    "PVP_EFFECT": [
+      "_Name",
+      "_Description",
+      "_Buff_Name",
+      "_Buff_Description"
+    ],
+    "PVP_INDUN": [
+      "_Ind_String"
+    ],
+    "PVP_ITEM_1": [
+      "_Name",
+      "_Description",
+      "_Use_Type",
+      "_CashType"
+    ],
+    "PVP_RANK": [
+      "_Rank_String"
+    ],
+    "PVP_SKILL": [
+      "_Name",
+      "_Description",
+      "_DisableDescription"
+    ],
+    "PVP_SKILL_TXT": [
+      "_Name",
+      "_Description",
+      "_DisableDescription"
+    ],
+    "PVP_SKILL_USE": [
+      "_Name"
+    ],
+    "QUEST": [
+      "_Name",
+      "_Place_Info1",
+      "_NPC_Info1",
+      "_Place_Info2",
+      "_NPC_Info2",
+      "_Talk1",
+      "_Talk2",
+      "_Purpose",
+      "_Accept_Message",
+      "_Complete_Message"
+    ],
+    "QUEST_1": [
+      "_Name"
+    ],
+    "QUEST_2": [
+      "_Name"
+    ],
+    "QUEST_3": [
+      "_Name"
+    ],
+    "QUEST_DROP_ITEM": [
+      "_Description"
+    ],
+    "QUEST_INFO_1": [
+      "_Place_Info1",
+      "_NPC_Info1",
+      "_Place_Info2",
+      "_NPC_Info2",
+      "_Talk1",
+      "_Talk2",
+      "_Purpose",
+      "_Accept_Message",
+      "_Complete_Message",
+      "_Quest_Kind",
+      "_Mission_Note1"
+    ],
+    "QUEST_INFO_2": [
+      "_Place_Info1",
+      "_NPC_Info1",
+      "_Place_Info2",
+      "_NPC_Info2",
+      "_Talk1",
+      "_Talk2",
+      "_Purpose",
+      "_Accept_Message",
+      "_Complete_Message",
+      "_Quest_Kind",
+      "_Mission_Note1"
+    ],
+    "QUEST_INFO_3": [
+      "_Place_Info1",
+      "_NPC_Info1",
+      "_Place_Info2",
+      "_NPC_Info2",
+      "_Talk1",
+      "_Talk2",
+      "_Purpose",
+      "_Accept_Message",
+      "_Complete_Message",
+      "_Quest_Kind",
+      "_Mission_Note1"
+    ],
+    "QUEST_LIST": [
+      "_Message",
+      "_Name"
+    ],
+    "QUIZ_Q": [
+      "_Question",
+      "_Ex_1",
+      "_Ex_2",
+      "_Ex_3",
+      "_Ex_4",
+      "_Ex_5"
+    ],
+    "RELIC": [
+      "_Relic_Name"
+    ],
+    "RELIC_GRADE": [
+      "_Relic_Description"
+    ],
+    "RELIC_SKILL": [
+      "_Skill_Name",
+      "_Description",
+      "_Buff_Name",
+      "_Buff_Description"
+    ],
+    "REPUTATION_LEVEL": [
+      "_Area_Level_String"
+    ],
+    "REPUTATION_NAME": [
+      "_Area_Reputation",
+      "_Area_Desc",
+      "_Attend_Area",
+      "_Attend_Dungeon",
+      "_Acquire_Desc"
+    ],
+    "RUNE_VALUE": [
+      "_Name",
+      "_Description",
+      "_DisableDescription",
+      "_Special_Description"
+    ],
+    "SAVEPOINT": [
+      "_NpcName1",
+      "_Message1",
+      "_NpcName2",
+      "_Message2",
+      "_NpcName3",
+      "_Message3",
+      "_NpcName4",
+      "_Message4",
+      "_Event_NpcName",
+      "_Event_Message",
+      "_Yes_Name",
+      "_Yes_Message",
+      "_No_Name",
+      "_No_Message"
+    ],
+    "SETITEM": [
+      "_SetName"
+    ],
+    "SHUTDOWN": [
+      "_Stringchat",
+      "_StringUI"
+    ],
+    "SKILL": [
+      "_Name",
+      "_Description",
+      "_DisableDescription"
+    ],
+    "SKILL_ADDPAGE": [
+      "_string",
+      "_string_error",
+      "_string_success"
+    ],
+    "SKILL_CUSTOM_OPTION": [
+      "_Name",
+      "_Description"
+    ],
+    "SKILL_MAIN_MENU": [
+      "_Name"
+    ],
+    "SKILL_SUB_MENU": [
+      "_Name"
+    ],
+    "SKILL_TXT": [
+      "_Name",
+      "_Description",
+      "_DisableDescription"
+    ],
+    "SKILL_USE": [
+      "_Name"
+    ],
+    "SKILL_USE_1": [
+      "_Name"
+    ],
+    "SKILL_USE_2": [
+      "_Name"
+    ],
+    "SKILL_USE_CUSTOM_1": [
+      "_Name"
+    ],
+    "SKILL_USE_CUSTOM_2": [
+      "_Name"
+    ],
+    "STORY_QUEST": [
+      "_Name",
+      "_Require_Message"
+    ],
+    "STORY_QUESTLIST": [
+      "_Text"
+    ],
+    "TALKROOM_AUTOSUBJECT": [
+      "_RoomStyle_Type"
+    ],
+    "TALKROOM_ROOMSTYLE": [
+      "_RoomValue"
+    ],
+    "TALKROOM_STYLE": [
+      "_Style"
+    ],
+    "TITLE": [
+      "_Name",
+      "_Description",
+      "_EffectDescription1",
+      "_EffectDescription2",
+      "_EffectDescription3",
+      "_EffectDescription4"
+    ],
+    "TITLE_COLLECTION": [
+      "_Name",
+      "_Description",
+      "_TitleID1_Get",
+      "_TitleID2_Get",
+      "_TitleID3_Get",
+      "_TitleID4_Get",
+      "_TitleID5_Get",
+      "_TitleID6_Get"
+    ],
+    "TITLE_SEARCH": [
+      "_Name"
+    ],
+    "TRY_DETAIL": [
+      "_Try_Step_Name",
+      "_Try_Mission_Description"
+    ],
+    "UI_TOOLTIP": [
+      "_Test1",
+      "_Test2",
+      "_Name",
+      "_Description"
+    ],
+    "ULTRA": [
+      "_Ultra_Name",
+      "_Ultra_Description"
+    ],
+    "ULTRA_MISSION": [
+      "_Mission_Name",
+      "_Mission_Description"
+    ],
+    "ULTRA_OPEN_QUEST": [
+      "_Seal_Slot_Name"
+    ],
+    "VEHICLE": [
+      "_Name",
+      "_Description",
+      "_Activation_Description",
+      "_Deactivation_Description1",
+      "_Deactivation_Description2"
+    ],
+    "VEHICLE_GRADE": [
+      "_Grade"
+    ],
+    "VIDEO": [
+      "_Text"
+    ],
+    "WAYPOINTGROUP": [
+      "_Name"
+    ],
+    "WAY_POINT": [
+      "_Name",
+      "_Description",
+      "_Error_Message"
+    ],
+    "WEAPON_SKIN": [
+      "_Name",
+      "_Description",
+      "_Activation_Description",
+      "_Deactivation_Description1",
+      "_Deactivation_Description2"
+    ],
+    "WEAPON_SKIN_GROUP_ICON": [
+      "_WeaponSkinGroup_String"
+    ],
+    "WORLD_MAP_GROUP": [
+      "_Name"
+    ],
+    "WORLD_MAP_MENU": [
+      "_Lname",
+      "_Sname"
+    ],
+    "WORLD_MAP_STAGE": [
+      "_Name",
+      "_Description",
+      "_Map_Info1",
+      "_Map_Info2",
+      "_Map_Info3",
+      "_Map_Info4",
+      "_Map_Info5",
+      "_Map_Search"
+    ],
+    "ZODIAC": [
+      "_Zodiac_Name",
+      "_Slot_Description1",
+      "_Slot_Name1",
+      "_Slot_Description2",
+      "_Slot_Name2"
+    ],
+    "ZODIAC_OPTION": [
+      "_Option_Description"
+    ]
+  }
+}

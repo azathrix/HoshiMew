@@ -1,0 +1,342 @@
+#workflow {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  padding-inline: 12px;
+}
+#workflow i {
+  color: inherit;
+}
+#workflow:hover {
+  background: var(--accent-ink);
+}
+#auto-translate {
+  background: transparent;
+  color: var(--ink);
+  border-color: transparent;
+}
+#auto-translate:hover {
+  background: var(--hover);
+  border-color: var(--line-strong);
+}
+@media (max-width: 1060px) {
+  .toolbar .commands button {
+    padding-inline: 5px;
+  }
+  .toolbar .commands #queue-label {
+    max-width: 10ch;
+  }
+  .toolbar .commands .toolrule {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .toolbar .commands button:not(#workflow) i {
+    display: none;
+  }
+}
+#modal:has(.flow) {
+  width: min(670px, 94vw);
+  max-height: 92vh;
+}
+.flow {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.flow button {
+  min-height: 33px;
+}
+.flow-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.flow-steps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.flow-steps b {
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--inset);
+  font-size: 11px;
+}
+.flow-steps .passed b {
+  background: #e1f6ef;
+  color: #057659;
+}
+.flow-steps .now {
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.flow-steps .now b {
+  background: var(--accent);
+  color: #fff;
+}
+.flow-steps .off {
+  opacity: 0.6;
+}
+.flow-summary,
+.flow-progress {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.flow-summary b {
+  font-size: 15px;
+}
+.flow-summary span,
+.flow-options small,
+.flow-progress p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.flow-progress strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.flow-progress progress,
+.flow-progress p {
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.flow-progress progress {
+  height: 10px;
+  accent-color: var(--accent);
+}
+.flow-options {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 15px;
+  align-items: center;
+  padding: 7px 0 13px;
+}
+.flow-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.flow-cost,
+.flow-path,
+.flow-alert {
+  padding: 10px 12px;
+  background: #edf4ff;
+  color: var(--accent-ink);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.flow-alert {
+  background: #fff4df;
+  color: #85430a;
+  margin-bottom: 12px;
+}
+.flow-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 14px 0;
+}
+.flow-stats div {
+  background: var(--inset);
+  padding: 9px 13px;
+}
+.flow-stats strong {
+  font-size: 19px;
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.flow-stats small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.flow-issues {
+  max-height: 160px;
+  overflow: auto;
+}
+.flow-issue {
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.flow-issue span {
+  color: var(--error);
+  font-size: 12px;
+}
+.flow .formend {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flow .formend #flow-settings {
+  margin-right: auto;
+}
+#modal:has(#label-editor) {
+  width: min(1450px, 96vw);
+  max-height: 95vh;
+}
+#modal-body:has(#label-editor) {
+  padding: 12px 15px;
+}
+#label-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 25%);
+  height: min(74vh, 950px);
+  gap: 12px;
+}
+#label-editor aside {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.label-head,
+.label-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.label-head {
+  padding: 9px 12px;
+}
+.label-head strong {
+  overflow-wrap: anywhere;
+  max-height: 62px;
+  overflow: auto;
+  font-size: 13px;
+}
+.label-head span,
+.label-footer span {
+  font-size: 12px;
+  color: var(--muted);
+}
+#label-find {
+  margin: 0 9px 9px;
+  flex: none;
+}
+#label-rows {
+  overflow: auto;
+  flex: 1;
+  min-height: 50px;
+  border-block: 1px solid var(--line);
+}
+#label-rows button:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 38px;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#label-rows button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  box-shadow: inset 3px 0 var(--accent);
+}
+#label-rows button.modified strong {
+  color: var(--teal);
+  text-decoration: underline;
+}
+.label-edit {
+  background: var(--inset);
+  padding: 10px;
+}
+.label-edit .label-head {
+  padding: 0 0 8px;
+}
+.label-edit .label-head button {
+  min-width: 78px;
+  font-size: 12px;
+  flex: none;
+}
+.label-edit textarea {
+  width: 100%;
+  resize: vertical;
+  max-height: 130px;
+}
+.label-edit small {
+  font-size: 12px;
+  line-height: 1.45;
+  display: block;
+  margin-top: 5px;
+}
+.label-footer {
+  padding: 11px 0 0;
+}
+.label-footer span {
+  flex: 1;
+}
+.label-footer button {
+  min-height: 34px;
+}
+.label-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  pointer-events: none;
+}
+.label-overlay button {
+  position: absolute;
+  pointer-events: auto;
+  border: none;
+  border-radius: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  outline: var(--stroke) solid #168ae2b0;
+  background: #3781f018;
+  touch-action: none;
+}
+.label-overlay button.on,
+.label-overlay button:hover {
+  outline-color: #ff7000;
+  background: #ff9e1426;
+  z-index: 1;
+}
+
+#flow-estimate {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  font-size: 12px;
+}
+#flow-estimate b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+#flow-limit { margin-top: 7px; color: var(--muted); }
+#flow-limit.warn { color: #a44200; font-weight: 600; }
+#flow-confirm .flow-options { gap: 8px 16px; }
+#flow-confirm .formend { position: sticky; bottom: 0; background: white; padding-block: 10px; }

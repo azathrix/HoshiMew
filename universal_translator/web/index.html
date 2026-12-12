@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>HoshiMew · 星喵译坊</title>
+    <link rel="icon" type="image/png" href="/hoshimew.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/workflow.css" />
+    <script defer src="/label-editor.js"></script>
+    <script defer src="/workflow.js"></script>
+    <script defer src="/docking.js"></script>
+    <script defer src="/image-view.js"></script>
+    <script defer src="/image-review.js"></script>
+    <script defer src="/batch-translation.js"></script>
+    <script defer src="/settings.js"></script>
+    <script defer src="/model-center.js"></script>
+    <script defer src="/task-queue.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header class="menubar">
+      <div class="brand"><i class="logo"></i><strong title="HoshiMew">星喵译坊</strong></div>
+      <nav class="menulinks">
+        <button id="file-menu">文件</button><button id="terms" disabled>术语</button
+        ><button id="ai-center" disabled>AI 中心</button
+        ><button id="settings" disabled>设置</button><button id="layout-menu">窗口</button>
+      </nav>
+      <div class="menupath"><span id="game"></span><i> / </i><strong id="title">未打开工程</strong></div>
+      <div class="modes"><i class="led"></i>本地工程 · 1.1.1</div>
+    </header>
+    <main id="studio">
+      <div class="toolbar">
+        <div class="commands">
+          <button id="workflow" disabled class="primary"><i data-icon="play"></i>一键汉化</button
+          ><button id="auto-translate" disabled title="分步更新并补译，不自动构建">更新并补译</button
+          ><button id="scan" disabled><i data-icon="sync"></i>扫描更新</button
+          ><span class="toolrule"></span
+          ><button id="queue" disabled>
+            <i data-icon="play"></i><span id="queue-label">批量翻译…</span></button
+          ><button id="review-tool" disabled><i data-icon="review"></i>校对</button
+          ><span class="toolrule"></span
+          ><button id="build" disabled><i data-icon="build"></i>构建汉化包</button
+          ><button id="apply" disabled><i data-icon="play"></i>构建并应用</button
+          ><button id="recover-game" disabled title="从应用时的备份还原游戏原件">
+            <i data-icon="undo"></i>还原原件
+          </button>
+        </div>
+        <div class="commands">
+          <button id="layout-short"><i data-icon="layout"></i>布局</button
+          ><button id="focus"><i data-icon="focus"></i>专注</button>
+        </div>
+      </div>
+      <div class="workarea" id="workarea">
+        <div class="topband">
+          <div class="zone" data-zone="left"></div>
+          <div class="split v" data-split="left"></div>
+          <div class="zone" data-zone="middle"></div>
+          <div class="split v" data-split="right"></div>
+          <div class="zone" data-zone="right"></div>
+        </div>
+        <div class="split h" data-split="height"></div>
+        <div class="lowerband">
+          <div class="zone" data-zone="lower"></div>
+          <div class="split v" data-split="lower"></div>
+          <div class="zone" data-zone="bottom"></div>
+        </div>
+        <div id="floating"></div>
+        <div id="dropmap" hidden></div>
+        <div id="drag-tag" hidden></div>
+      </div>
+      <div id="parking" hidden>
+        <section id="panel-tree" class="dockbody">
+          <div class="subbar">
+            <i data-icon="folder"></i><span>工程目录</span
+            ><button id="tree-reset" class="micro" title="显示全部资源">⌂</button>
+          </div>
+          <div id="tree"></div>
+        </section>
+        <section id="panel-edit" class="dockbody viewport">
+          <div id="hub">
+            <div class="launcher">
+              <i class="logo"></i>
+              <h1>打开翻译工程</h1>
+              <div class="actions">
+                <button id="new" class="primary"><i data-icon="add"></i>新建工程</button
+                ><button id="open"><i data-icon="folder"></i>打开工程</button>
+              </div>
+              <div class="recenthead"><h2>最近工程</h2></div>
+              <div id="recent"></div>
+            </div>
+          </div>
+          <div id="document" hidden>
+            <div class="docbar">
+              <i data-icon="text"></i><span id="doc-name">条目对照</span><small id="doc-mode"></small>
+            </div>
+            <div id="detail"></div>
+          </div>
+        </section>
+        <section id="panel-inspect" class="dockbody"><div id="properties"></div></section>
+        <section id="panel-entries" class="dockbody">
+          <div class="filters">
+            <label class="search"
+              ><i data-icon="search"></i
+              ><input id="search" placeholder="查找原文、译文、资源键" aria-label="搜索条目" /></label
+            ><select id="filter" aria-label="条目状态">
+              <option value="">全部状态</option>
+              <option value="missing">缺译</option>
+              <option value="changed">原文已变</option>
+              <option value="draft">待校对</option>
+              <option value="approved">已校对</option>
+              <option value="existing">自带译文</option>
+              <option value="no_text">无文字</option>
+              <option value="ignored">已忽略</option>
+            </select>
+          </div>
+          <div class="gridscroll">
+            <table>
+              <thead>
+                <tr>
+                  <th class="checkbox">
+                    <input id="select-page" type="checkbox" aria-label="选择本页" />
+                  </th>
+                  <th>原文 / 资源</th>
+                  <th>目标内容</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+            <div id="empty" class="empty"></div>
+          </div>
+          <div class="pager">
+            <button id="leave-review" class="small" hidden>返回浏览</button
+            ><span id="sheet-title">全部资源</span><span id="count"></span
+            ><button id="selected" class="small" disabled>重译选中</button><span id="page-info"></span
+            ><button id="prev" class="small" aria-label="上一页">‹</button
+            ><button id="next" class="small" aria-label="下一页">›</button>
+          </div>
+        </section>
+        <section id="panel-jobs" class="dockbody">
+          <div class="job-tools">
+            <select id="job-filter" aria-label="筛选任务状态">
+              <option value="">全部状态</option>
+              <option value="queued">排队中</option>
+              <option value="running">运行中</option>
+              <option value="paused">已暂停</option>
+              <option value="partial">部分失败</option>
+              <option value="failed">失败</option>
+              <option value="done">已完成</option>
+              <option value="cancelled">已取消</option></select
+            ><span id="job-count"></span><span id="op-status"></span>
+            <button id="output" class="small" hidden>输出目录</button>
+            <button id="edit-jobs" aria-pressed="false" disabled>编辑</button>
+            <button id="clear-jobs" disabled>清除历史…</button>
+          </div>
+          <div id="job-selection" hidden>
+            <div class="selection-head">
+              <label title="全选当前已显示的任务"><input id="select-jobs" type="checkbox" aria-label="全选当前列表" />全选</label>
+              <span id="selected-job-count" role="status"></span>
+            </div>
+            <div id="job-bulk" role="group" aria-label="批量任务操作"></div>
+          </div>
+          <div class="job-scroll">
+            <div id="jobs"><div class="job-empty">暂无任务</div></div>
+            <button id="more-jobs" hidden>显示更多历史</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <div><i class="led"></i><span id="foot">就绪</span></div>
+      <span id="location"></span>
+    </footer>
+    <div id="menu-pop" hidden></div>
+    <dialog id="modal">
+      <div class="dialoghead">
+        <h2 id="modal-title"></h2>
+        <button id="dismiss" class="icon" aria-label="关闭">×</button>
+      </div>
+      <div id="modal-body"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
