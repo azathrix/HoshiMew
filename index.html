@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f8ff">
+  <title>HoshiMew 星喵译坊 · 开源 AI 游戏汉化编辑器</title>
+  <meta name="description" content="用星喵译坊汉化 Minecraft 整合包和彩虹岛韩服。按需安装游戏插件，用自己的 AI 模型批量翻译，增量更新汉化包。">
+  <link rel="icon" href="mew.png">
+  <link rel="stylesheet" href="main.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <header><nav class="wrap">
+    <a class="brand" href="./"><img src="mew.png" width="38" height="38" alt="">HoshiMew</a>
+    <a href="#editor">工作台</a><a href="#plugins">插件</a>
+    <a href="https://github.com/azathrix/HoshiMew/blob/main/universal_translator/README.md">使用手册</a>
+    <a class="git" href="https://github.com/azathrix/HoshiMew">GitHub ↗</a>
+  </nav></header>
+  <main>
+    <div class="sky"><div class="wrap hero">
+      <div class="intro">
+        <a class="version" href="https://github.com/azathrix/HoshiMew/releases/latest"><i></i><span>v1.3.1</span> · 版本记录 ↗</a>
+        <h1>星喵译坊<span>✦</span></h1>
+        <h2>开源 AI 游戏汉化编辑器</h2>
+        <p>选中整个游戏或整合包，让 AI 批量翻译、校对并打包。下次游戏更新，只需补译变化的内容。</p>
+        <div class="buttons">
+          <a class="download" href="https://github.com/azathrix/HoshiMew/releases/download/v1.3.1/HoshiMew-Setup-1.3.1-x64.exe">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M1 4l9-1v8H1zm11-1.3L23 1v10H12zM1 13h9v8l-9-1zm11 0h11v10l-11-1.6z"/></svg>
+            下载 Windows 版
+          </a>
+          <a class="more" href="#start">快速上手 ↓</a>
+        </div>
+        <small>Windows x64　·　MIT 开源　·　自选 AI 模型</small>
+      </div>
+      <div class="art" aria-hidden="true">
+        <div class="planet"></div><div class="orbit"></div>
+        <span class="star s1">✦</span><span class="star s2">✧</span><span class="star s3">✦</span>
+        <img src="mew.png" width="512" height="512" alt="">
+        <span class="bubble hello">안녕!</span><span class="bubble hi">你好呀！</span>
+      </div>
+    </div></div>
+    <section id="editor" class="wrap">
+      <div class="row"><h2>把翻译放在一个工作台里</h2>
+        <div class="switch" role="group" aria-label="切换预览"><button aria-pressed="true" data-view="editor">翻译工程</button><button aria-pressed="false" data-view="store">插件仓库</button></div>
+      </div>
+      <a id="screen" href="editor.png" target="_blank" rel="noopener" title="打开原图"><img src="editor.png" alt="星喵译坊的 Minecraft 工程，显示原文、译文和任务队列" width="1320" height="820"></a>
+      <div class="features">
+        <article><b>保留已有译文</b><p>扫描时识别模组自带的中文，也可以导入旧成果。游戏更新后，未变的条目继续用原来的翻译。</p></article>
+        <article><b>让模型少做重复工作</b><p>相同文本按上下文复用，结合工程术语分批提交。模型漏掉条目时，单独补译缺失部分。</p></article>
+        <article><b>随时暂停，接着翻译</b><p>在任务队列里查看进度、暂停或重试。构建后可以先检查汉化包，再决定是否应用到游戏。</p></article>
+      </div>
+    </section>
+    <div class="tint"><section class="wrap" id="plugins">
+      <div class="row"><h2>为你的游戏安装插件</h2><a href="https://github.com/azathrix/HoshiMew/tree/main/registry">浏览仓库 ↗</a></div>
+      <div class="cards">
+        <article><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#227768" d="M5 14l19-9 19 9v20l-19 10-19-10z"/><path fill="#6bc8a2" d="M5 14l19-9 19 9-19 10z"/><path fill="#36a481" d="M5 14l19 10v20L5 34z"/><path fill="#fff" d="M13 18l6 3v9l-6-3z"/></svg>
+          <h3>Minecraft 整合包</h3><p>扫描模组、资源包、KubeJS 资源目录和 FTB Quests 任务，输出中文资源包与任务配置。也支持单个模组。</p>
+          <a href="https://raw.githubusercontent.com/azathrix/HoshiMew/main/registry/minecraft.zip">下载离线 ZIP ↓</a></article>
+        <article><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l6 14 15 6-15 6-6 15-6-15-15-6 15-6z" fill="#ffd263" stroke="#554282" stroke-width="3"/><path d="M4 34L44 12" stroke="#8474cc" stroke-width="4" stroke-linecap="round"/></svg>
+          <h3>彩虹岛韩服</h3><p>读取 SPF、LDT 和界面图片，复用旧工程译文，生成并校验 CVOICE 覆盖包。无需另装 SPF 工具。</p>
+          <a href="https://raw.githubusercontent.com/azathrix/HoshiMew/main/registry/latale.zip">下载离线 ZIP ↓</a></article>
+      </div>
+      <p>在编辑器的「插件仓库」中直接安装和更新。无法联网时，选择「从 ZIP 安装」并打开对应的官方离线包。</p>
+    </section></div>
+    <section class="wrap" id="start">
+      <h2>第一次汉化</h2>
+      <ol>
+        <li><b>建一个翻译工程</b><p>安装编辑器和游戏插件，选择游戏目录，再选一个独立目录保存工程、译文和缓存。</p></li>
+        <li><b>选用自己的模型</b><p>配置 OpenAI 兼容接口、Ollama 或 LM Studio，也可以用已登录的 Codex 或 OpenCode 终端。先试译一条。</p></li>
+        <li><b>点击「一键汉化」</b><p>确认待译范围、预算和校对选项。完成后查看构建结果，应用前请备份游戏原件。</p></li>
+      </ol>
+      <details><summary>免费使用吗？翻译数据会发到哪里？</summary><p>编辑器和官方插件以 MIT 协议开源。工程保存在本机。翻译时会向所选模型发送内容，第三方服务可能收费，命令行工具也可能连接云端。</p></details>
+      <details><summary>从旧版升级需要重新翻译吗？</summary><p>保留原工程目录，退出旧版后安装新版。补装对应插件，再打开原工程即可。1.3.1 起，编辑器可自动下载后续正式版，确认后重启安装。</p></details>
+      <details><summary>如何确认安装包来源？</summary><p>请从本项目的 <a href="https://github.com/azathrix/HoshiMew/releases/latest">GitHub Releases</a> 下载。当前安装包未进行 Windows 代码签名。请仅处理有权使用的游戏素材。</p></details>
+    </section>
+  </main>
+  <footer><div class="wrap row"><span>✦　HoshiMew · 星喵译坊</span><a href="https://github.com/azathrix/HoshiMew/issues">反馈问题 ↗</a></div></footer>
+</body>
+</html>
