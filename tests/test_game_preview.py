@@ -6,9 +6,9 @@ from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import patch
 
-from latale_workbench import game_preview as preview
-from latale_workbench.formats import SPF_ENCRYPTED, file_digest
-from latale_workbench.workspace import write_json
+from game_plugins.latale import game_preview as preview
+from game_plugins.latale.formats import SPF_ENCRYPTED, file_digest
+from game_plugins.latale.workspace import write_json
 
 
 def sample_spf(path, payload, *, encrypted=True):

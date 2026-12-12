@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "plugins": [
+    {
+      "id": "latale",
+      "name": "彩虹岛韩服翻译",
+      "version": "1.0.0",
+      "api": 1,
+      "description": "读取韩服游戏资源，导入旧译文，生成并校验 CVOICE 覆盖包。无需另装 SPF 工具。",
+      "formats": [
+        "SPF",
+        "LDT",
+        "界面图片",
+        "旧译导入"
+      ],
+      "sha256": "0978d4aba969c030c5e11f27689c54a65d05cc33a7acacc219e3c337f528cb07",
+      "size": 100815
+    },
+    {
+      "id": "minecraft",
+      "name": "MC 整合包汉化",
+      "version": "1.0.0",
+      "api": 1,
+      "description": "扫描整合包或单个模组，保留自带中文，生成中文资源包与任务配置。",
+      "formats": [
+        "模组 JAR",
+        "资源包",
+        "FTB Quests",
+        "KubeJS"
+      ],
+      "sha256": "fd1c1bbe321d32a310ec94b88baa845e28b4c9f3d7aac2744928a3eab03c9f22",
+      "size": 30473
+    }
+  ]
+}

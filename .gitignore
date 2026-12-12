@@ -17,11 +17,13 @@ __pycache__/
 *.spf
 *.ldt
 *.zip
+!/registry/minecraft.zip
+!/registry/latale.zip
 *.7z
 *.bak
 *.user
 bin/
 obj/
 /res/
-/latale_workbench/data/
+/game_plugins/latale/data/
 /.latale-image26.dpapi

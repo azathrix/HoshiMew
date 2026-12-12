@@ -376,6 +376,13 @@ def control_many(p, ids, action):
                     skipped[jid]='请先确认自动汉化的范围'
                     continue
                 if action == 'retry':
+                    # A broken response can leave the rest of a large batch marked as
+                    # individual omissions. Regroup those pending rows on explicit retry.
+                    if db.execute(
+                        'SELECT 1 FROM invalid_batches WHERE job=? AND consecutive>=2', (jid,)
+                    ).fetchone():
+                        db.execute("UPDATE work SET error='' WHERE job=? AND state='pending' AND error!=''", (jid,))
+                    db.execute('DELETE FROM invalid_batches WHERE job=?', (jid,))
                     # Old versions checkpointed even terminal RGB results. A known
                     # flattened result cannot regain alpha by querying its ID again.
                     db.execute(
@@ -409,6 +416,7 @@ def perform(p, jid):
 
 def perform_batch(p, jid, cfg, ctx):
     options = auto_translate.policy(cfg)
+    options['batchSize'] = min(options['batchSize'], ctx.text_limit * ctx.options['parallel'])
     activity = getattr(ctx, 'activity', None)
     with p.db() as db:
         db.execute('BEGIN IMMEDIATE')
@@ -459,6 +467,7 @@ def perform_batch(p, jid, cfg, ctx):
     ctx.stop = halted
     cache_hits = 0
     failures = {}
+    invalid_batch = False
     try:
         info = json.loads(cfg.get(kind, '{}'))
         reflow = job['name'] == '图片排版 · 文字更新'
@@ -543,35 +552,25 @@ def perform_batch(p, jid, cfg, ctx):
             cache_hits = int(bool(plan.get('cached')))
             values = {str(row['id']): '' if plan.get('kind') == 'none' else p.put(out)}
         else:
-            values = {}
-            groups = {}
+            from .text_batches import TermIndex, group_rows
+
             with p.db() as db:
-                context = auto_translate.references(db, batch)
-                for row in batch:
-                    rid = str(row['id'])
-                    signature = rid
-                    if not job['force'] and row['reader'] == 'ldt' and row['status']!='draft':
-                        field = row['slot'].partition('/')[2]
-                        signature = (row['asset'], field, row['source'])
-                        cached = db.execute(
-                            'SELECT '
-                            + auto_translate.reusable_sql(options['memory'] == 'approved')
-                            + """ FROM entries WHERE asset=? AND source=? AND active=1
-                              AND target!='' AND status IN ('approved','draft') AND substr(slot,instr(slot,'/')+1)=?""",
-                            (row['asset'], row['source'], field),
-                        ).fetchall()
-                        if cached and cached[0][0]:
-                            values[rid] = cached[0][0]
-                            continue
-                    groups.setdefault(signature, []).append(row)
-            cache_hits=len(batch)-len(groups)
+                values, groups, hits = group_rows(db, batch, glossary, job['force'], options, cfg['sourceLanguage'])
+                context = auto_translate.references(db, [g[0] for g in groups.values()]) if groups else []
             if groups:
                 if not info.get('model'):
                     raise ValueError('请先配置文本翻译引擎和模型，然后重试')
                 first = [g[0] for g in groups.values()]
-                matched = auto_translate.glossary_for(terms, '\n'.join(r['source'] for r in first))
+                corpus = '\n'.join(r['source'] for r in first)
+                if activity and len(terms) > 500:
+                    if not hasattr(ctx, 'term_index'):
+                        ctx.term_index = TermIndex(terms)
+                    matched = ctx.term_index.match(corpus)
+                else:
+                    matched = auto_translate.glossary_for(terms, corpus)
                 body = {
                     'batchId': uuid.uuid4().hex,
+                    'compact': options['compact'] and not first[0]['last_error'],
                     'game': cfg['game'],
                     'sourceLanguage': cfg['sourceLanguage'],
                     'targetLanguage': 'zh-Hans',
@@ -590,11 +589,11 @@ def perform_batch(p, jid, cfg, ctx):
                     ],
                 }
                 stage(
-                    ('单独补救 · ' if first[0]['last_error'] else '') + f'等待文本模型返回 · {len(first)} 条'
+                    ('漏项补救 · ' if first[0]['last_error'] else '') + f'等待文本模型返回 · {len(first)} 条'
                 )
                 try:
                     if (
-                        first[0]['reader'] in ('ldt','ftb','ftb-lang')
+                        len(first) == 1 and first[0]['reader'] in ('ldt','ftb','ftb-lang')
                         and first[0]['last_error']
                         and auto_translate.LINE_END.search(first[0]['source'])
                     ):
@@ -607,8 +606,21 @@ def perform_batch(p, jid, cfg, ctx):
                     if first[0]['last_error']:
                         raise
                     translated = {}
+                invalid_batch = not failures
+                for row in first:
+                    value = translated.get(str(row['id']))
+                    if row['reader'] in ('ldt', 'ftb', 'ftb-lang', 'lang'):
+                        value = auto_translate.restore_breaks(row['source'], value)
+                    try:
+                        fmt.validate_ai(row['reader'], row['source'], value, cfg['sourceLanguage'])
+                    except ValueError:
+                        continue
+                    invalid_batch = False
+                    break
                 for group in groups.values():
                     for row in group:
+                        if row is not group[0]:
+                            hits.add(str(row['id']))
                         values[str(row['id'])] = translated.get(str(group[0]['id']))
                         if str(group[0]['id']) in failures:
                             failures[str(row['id'])] = failures[str(group[0]['id'])]
@@ -656,6 +668,14 @@ def perform_batch(p, jid, cfg, ctx):
             raise InterruptedError()
         if state == 'cancelled':
             return
+        if invalid_batch:
+            db.execute("""INSERT INTO invalid_batches VALUES (?,1) ON CONFLICT(job)
+                        DO UPDATE SET consecutive=consecutive+1""", (jid,))
+            if db.execute("SELECT consecutive FROM invalid_batches WHERE job=?", (jid,)).fetchone()[0] >= 2:
+                reason = '连续两批没有有效译文，已停止调用。请试译文本或关闭精简请求，再重试未完成项。'
+                failures.update({str(row['id']): reason for group in groups.values() for row in group})
+        elif kind == 'text' and groups and not failures:
+            db.execute('DELETE FROM invalid_batches WHERE job=?', (jid,))
         edited_labels = []
         processed=len(stale)
         for row in batch:
@@ -670,13 +690,9 @@ def perform_batch(p, jid, cfg, ctx):
                 continue
             try:
                 if kind == 'text':
-                    if not job['force'] and row['source'] in glossary:
-                        val = glossary[row['source']]
-                        fmt.validate(row['reader'], row['source'], val)
-                    else:
-                        if row['reader'] in ('ldt','ftb','ftb-lang','lang'):
-                            val = auto_translate.restore_breaks(row['source'], val)
-                        fmt.validate_ai(row['reader'], row['source'], val, cfg['sourceLanguage'])
+                    if row['reader'] in ('ldt','ftb','ftb-lang','lang'):
+                        val = auto_translate.restore_breaks(row['source'], val)
+                    fmt.validate_ai(row['reader'], row['source'], val, cfg['sourceLanguage'])
                 written = db.execute(
                     """UPDATE entries SET target=?,status=?,rev=rev+1 WHERE id=? AND rev=?
                     AND active=1 AND asset IN (SELECT id FROM assets WHERE id=? AND active=1)""",
@@ -687,6 +703,8 @@ def perform_batch(p, jid, cfg, ctx):
                     image_pipeline.commit(db, plan)
                 if written and row['reader'] == 'image-text' and val != row['target']:
                     edited_labels.append(row['id'])
+                if written and kind == 'text' and str(row['id']) in hits:
+                    cache_hits += 1
                 result, err = ('done' if written else 'stale'), ''
             except ValueError as exc:
                 result = 'pending' if kind == 'text' and not row['last_error'] else 'failed'

@@ -62,6 +62,11 @@ async function openWindow() {
     if (event.sender !== window?.webContents || new URL(event.senderFrame.url).origin !== origin) return;
     if ((await stat(dir)).isDirectory()) await shell.openPath(dir);
   });
+  ipcMain.handle('restart-editor', async (event) => {
+    if (event.sender !== window?.webContents || new URL(event.senderFrame.url).origin !== origin) return;
+    app.relaunch();
+    app.quit();
+  });
   window = new BrowserWindow({
     width: 1480, height: 930, minWidth: 900, minHeight: 620, show: false,
     title: 'HoshiMew · 星喵译坊', backgroundColor: '#ffffff',

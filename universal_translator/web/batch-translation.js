@@ -37,23 +37,14 @@ function updateQueueHint() {
   if (key === hintKey) return;
   hintKey = key;
   clearTimeout(hintTimer);
-  const name = scope.asset ? parts[2]?.split('/').pop() || parts[0] : parts[0];
-  $('queue-label').textContent = '补译 ' + name + '…';
+  $('queue-label').textContent = '补译…';
   $('queue').title = parts.join(' · ');
   hintTimer = setTimeout(
     run(async () => {
       const counts = await send('queue-preview', scope);
       if (key !== hintKey) return;
       const total = counts.text + counts.image;
-      const amount =
-        counts.text && counts.image
-          ? total.toLocaleString() + ' 项'
-          : counts.image
-            ? counts.image.toLocaleString() + ' 张图片'
-            : counts.text
-              ? counts.text.toLocaleString() + ' 条文本'
-              : '0 项';
-      $('queue-label').textContent = '补译 ' + name + ' · ' + amount;
+      $('queue-label').textContent = total ? '补译 ' + total.toLocaleString() + ' 项' : '暂无待补';
       $('queue').title =
         parts.join(' · ') +
         '｜可提交 ' +

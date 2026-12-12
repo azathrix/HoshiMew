@@ -71,7 +71,11 @@ async function updateFlow(jobs) {
   const p = job.progress || {};
   if (job.state === 'paused' && p.step === 'confirm') return flowConfirm(job);
   if (!['running', 'queued'].includes(job.state)) return flowReport(id);
-  $('flow-stages').innerHTML = flowSteps(p);
+  const stages = flowSteps(p);
+  if ($('flow-stages').dataset.current !== stages) {
+    $('flow-stages').innerHTML = stages;
+    $('flow-stages').dataset.current = stages;
+  }
   $('flow-label').textContent =
     job.state === 'queued' ? '正在等待前序任务' : p.current || flowTitles[p.step] || '准备中';
   $('flow-counter').textContent = job.total ? numberFmt(job.counts.done) + ' / ' + numberFmt(job.total) : '';
@@ -84,6 +88,7 @@ async function updateFlow(jobs) {
   $('flow-resource').textContent = [
     p.step === 'translate' ? p.resource : '',
     job.usage ? usageLine(job.usage) : '',
+    job.usage?.tokens ? numberFmt(job.usage.tokens) + ' Token' : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -148,6 +153,9 @@ async function flowConfirm(job) {
     old = JSON.parse(cfg.workflowPlan || 'null');
   const roles = policy.roles || {},
     info = (k) => JSON.parse(cfg[k] || '{}');
+  const policyText = JSON.parse(cfg.textPolicy || '{}');
+  const batching = '每批最多 ' + (policyText.batchSize || 16) + ' 条' +
+    (policyText.compact === false ? ' · 兼容格式' : ' · 精简请求');
   const lines = [
     ['text', '文本', '条'],
     ['image', '图片', '张'],
@@ -158,11 +166,12 @@ async function flowConfirm(job) {
         '<label><input id="flow-' +
         k +
         '" type="checkbox" ' +
-        (!model ? 'disabled' : !old || old.kinds.includes(k) ? 'checked' : '') +
+        (!model ? 'disabled' : (old ? old.kinds.includes(k) : k === 'text' || !counts.text) ? 'checked' : '') +
         '><span>' +
         name +
         '<small>' +
         esc(model || '尚未配置模型') +
+        (k === 'text' && model ? ' · ' + batching : '') +
         '</small></span><b>' +
         numberFmt(counts[k]) +
         ' ' +
@@ -190,6 +199,7 @@ async function flowConfirm(job) {
       ' 张译图 · 工程复用 ' +
       numberFmt(p.memoryCount) +
       ' 条</span></div>' +
+      '<div class="scope-actions"><strong>翻译范围</strong><button id="text-only" type="button">只译文本</button><button id="all-kinds" type="button">全部已配置类型</button></div>' +
       '<div class="auto-kinds">' +
       lines +
       '</div>' +
@@ -237,6 +247,16 @@ async function flowConfirm(job) {
         ? '仅构建已有成果'
         : '无待处理项';
   }
+  click('text-only', () => {
+    $('flow-text').checked = true;
+    $('flow-image').checked = false;
+    tally();
+  });
+  $('text-only').disabled = $('flow-text').disabled;
+  click('all-kinds', () => {
+    for (const id of ['flow-text', 'flow-image']) $(id).checked = !$(id).disabled;
+    tally();
+  });
   for (const input of document.querySelectorAll('#flow-confirm input')) input.onchange = tally;
   tally();
   click('flow-settings', () =>
@@ -332,7 +352,7 @@ async function flowReport(id) {
       numberFmt(p.texts) +
       ' 条文本、' +
       numberFmt(p.pictures) +
-      ' 张图片 · 工程复用 ' +
+      ' 张图片 · 扫描时匹配旧译 ' +
       numberFmt(p.memoryCount) +
       ' 条</p>' +
       (j.proof
@@ -344,7 +364,9 @@ async function flowReport(id) {
           numberFmt(j.proof.rejected) +
           ' 条</div>'
         : '') +
-      (u ? '<p class="center-note">' + esc(usageLine(u)) + ' · ' + numberFmt(u.tokens) + ' Token</p>' : '') +
+      (u ? '<p class="center-note">' + esc(usageLine(u)) +
+        (u.tokens ? ' · ' + numberFmt(u.tokens) + ' Token' : u.calls ? ' · 接口未报告用量' : '') +
+        '</p>' : '') +
       (omitted ? '<p class="center-note">本次范围外还有 ' + numberFmt(omitted) + ' 项未提交。</p>' : '') +
       (p.excluded ? '<p class="flow-alert">严格校对已排除 ' + numberFmt(p.excluded) + ' 项草稿。</p>' : '') +
       (p.output

@@ -6,7 +6,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-from latale_workbench.workspace import STARTER_TERMS
+from .project_formats import ADAPTERS
 
 from .plugins import Entry, PLUGINS
 
@@ -48,7 +48,7 @@ class Workspace:
             db.execute('PRAGMA journal_mode = WAL')
             db.executescript(SCHEMA)
             db.executemany('INSERT OR IGNORE INTO glossary VALUES (?, ?, ?, ?, ?)',
-                           [('latale', 'ko', TARGET, source, value) for source, value, _ in STARTER_TERMS])
+                           [('latale', 'ko', TARGET, source, value) for source, value, _ in getattr(ADAPTERS.get('latale'), 'STARTER_TERMS', ())])
 
     @contextmanager
     def connect(self):

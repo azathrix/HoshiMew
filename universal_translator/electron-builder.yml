@@ -17,6 +17,8 @@ win:
   target: nsis
   artifactName: HoshiMew-Setup-${version}-${arch}.${ext}
 nsis:
+  installerIcon: app.ico
+  uninstallerIcon: app.ico
   shortcutName: HoshiMew · 星喵译坊
   oneClick: false
   perMachine: false

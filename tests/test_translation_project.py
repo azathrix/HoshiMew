@@ -8,7 +8,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from PIL import Image
-from latale_workbench.formats import SPF_ENTRY, file_digest
+from game_plugins.latale.formats import SPF_ENTRY, file_digest
 from test_workspace import ldt
 from universal_translator import picture_regions, project_jobs as jobs
 from universal_translator.project import Project

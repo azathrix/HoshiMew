@@ -7,4 +7,15 @@
 3. 本地界面调试可用 `python -m universal_translator.server --port 0 --data .build/dev`。只在本机使用，退出时终止调试服务。Windows 安装包由 `npm run build:win --prefix universal_translator` 构建。
 4. 新读写器请覆盖扫描、同版本增量、占位符、已有中文、构建回读。UI 修改请附脱敏截图，并检查窄面板及键盘操作。
 
+## 游戏插件
+
+源码调试默认直接加载两个游戏插件。要验证空白安装与升级流程，在启动调试服务前设置 `$env:HOSHIMEW_PACKAGED_PLUGINS='1'` 并使用独立的测试数据目录。测试完成后在新的终端运行常规回归测试。
+
+发行插件的文件由 `game_plugins/<id>/plugin.json` 显式列出。保留已有游戏和读写器 ID。修改已发布的插件时递增其独立版本号，运行以下命令，连同源码一起提交 `registry/` 中生成的清单及 ZIP。禁止用同一版本号发布不同内容。
+
+```powershell
+python -X utf8 game_plugins/package_plugins.py
+python -X utf8 game_plugins/package_plugins.py --check
+```
+
 提交 PR 时说明问题、影响的读写器、复现步骤、验证结果与兼容性。贡献的原创代码采用本项目 MIT 许可。请勿提交游戏安装文件、工具二进制、工程数据库、模型响应或未经许可的素材。

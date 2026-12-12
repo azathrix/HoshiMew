@@ -4,14 +4,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from latale_workbench.delivery import build_delivery
-from latale_workbench.formats import (
+from game_plugins.latale.delivery import build_delivery
+from game_plugins.latale.formats import (
     DATA_OFFSET, DEFAULT_CONFIG, DEFAULT_CONFIG_SETTING, SPF_ENCRYPTED, SPF_ENTRY, TOKENS,
     file_digest, read_config, replace_text, resource_tables, text_cells, verify_ldt_rewrite,
 )
-from latale_workbench.preview_xml import FIELD, XML_MANIFEST, build_ui_xml_manifest
-from latale_workbench.source_audit import audit_resources
-from latale_workbench.workspace import Workspace, text_id, write_json
+from game_plugins.latale.preview_xml import FIELD, XML_MANIFEST, build_ui_xml_manifest
+from game_plugins.latale.source_audit import audit_resources
+from game_plugins.latale.workspace import Workspace, text_id, write_json
 
 
 def ldt(*texts):

@@ -168,20 +168,26 @@ function bindBrowse(id, kind) {
     }
   });
 }
-function createDialog() {
+function createDialog(preferred) {
+  const games = Object.entries(state.profiles || {});
+  if (!games.length) return pluginStore({ creating: true });
   popup(
     '新建翻译工程',
     field('工程名称', 'new-name') +
-      '<label class="form-field">游戏来源<select id="new-game"><option value="minecraft">Minecraft 整合包</option><option value="mod">Minecraft 单个模组</option><option value="latale">彩虹岛</option>' +
-      Object.entries(state.profiles || {})
-        .filter(([id]) => !['minecraft', 'latale'].includes(id))
-        .map(([id, p]) => '<option value="' + esc(id) + '">' + esc(p.title) + '</option>')
+      '<label class="form-field">游戏来源<select id="new-game">' +
+      games.map(([id, p]) => '<option value="' + esc(id) + '">' + esc(p.title) + '</option>' +
+        (id === 'minecraft' ? '<option value="mod">Minecraft 单个模组</option>' : ''))
         .join('') +
       '</select></label>' +
       dirField('游戏目录 / 单个模组', 'new-source') +
       dirField('工程保存位置（空目录）', 'new-root') +
-      '<div class="formend"><button id="create" class="primary">创建并扫描</button></div>',
+      '<div class="formend"><button id="more-plugins">安装其他游戏插件…</button><button id="create" class="primary">创建并扫描</button></div>',
   );
+  if (typeof preferred === 'string' && state.profiles[preferred]) $('new-game').value = preferred;
+  click('more-plugins', () => {
+    const draft = ['new-name', 'new-source', 'new-root'].map((id) => [id, $(id).value]);
+    return pluginStore({ creating: true, draft, preferred: $('new-game').value });
+  });
   bindBrowse('new-root', 'directory');
   bindBrowse('new-source', () => ($('new-game').value === 'mod' ? 'mod' : 'directory'));
   click('create', async () => {
@@ -200,7 +206,13 @@ function createDialog() {
   $('new-name').focus();
 }
 async function openProject(root) {
-  await send('open', { root });
+  try {
+    await send('open', { root });
+  } catch (error) {
+    const prefix = '请先安装此工程使用的游戏读写器：';
+    if (!error.message.startsWith(prefix)) throw error;
+    return pluginStore({ required: error.message.slice(prefix.length), root });
+  }
   $('modal').close();
   await home();
 }
@@ -220,6 +232,9 @@ async function openDialog() {
 function showHub() {
   $('document').hidden = true;
   $('hub').hidden = false;
+  const missing = !Object.keys(state.profiles).length;
+  $('hub-plugins').textContent = missing ? '从 ZIP 安装或管理插件' : '管理游戏插件';
+  $('new').innerHTML = ic('add') + (missing ? '安装游戏插件' : '新建工程');
   $('recent').innerHTML =
     state.recent
       .map(
@@ -231,12 +246,17 @@ function showHub() {
           '<strong>' +
           esc(r.name) +
           '</strong><span>' +
-          gameLabel(r.game) +
+          esc(gameLabel(r.game)) + (state.profiles[r.game] ? '' : ' · 需安装插件') +
           '</span><small>' +
           esc(r.root) +
           '</small></button>',
       )
-      .join('') || '<div class="no-recent">尚未打开工程</div>';
+      .join('') || '<div class="no-recent"><b>第一次使用？</b><p>选择游戏目录，新建一个独立的工程目录。扫描后配置文本模型，点击「一键汉化」即可开始。</p><small>译文和缓存保存在工程内。应用前不会修改游戏文件。</small></div>';
+  if (missing && !state.recent.length) {
+    $('recent').innerHTML = '<div class="no-recent"><b>先选择要汉化的游戏</b>' +
+      '<p>从插件仓库安装彩虹岛韩服或 MC 整合包插件，即可新建工程。已有工程可以直接打开，按提示补装对应插件。</p>' +
+      '<small>插件独立更新，译文和缓存仍保存在工程目录。</small></div>';
+  }
   $('recent')
     .querySelectorAll('button')
     .forEach((b) => (b.onclick = run(() => openProject(state.recent[Number(b.dataset.index)].root))));
@@ -253,6 +273,16 @@ async function home() {
   resetImageBatch();
   state.token = v.token;
   state.project = v.project;
+  $('studio').hidden = !v.project;
+  $('hub').hidden = !!v.project;
+  document.body.classList.toggle('at-home', !v.project);
+  $('run-summary').hidden = true;
+  $('task-attention').hidden = true;
+  $('plan-options').disabled = !v.project;
+  $('location').textContent = '';
+  $('foot').textContent = v.project ? '就绪' : '选择工程以开始';
+  $('title').textContent = '未打开工程';
+  $('game').textContent = '';
   state.scope = {};
   state.selected.clear();
   state.current = null;
@@ -305,6 +335,7 @@ async function home() {
 }
 function paintOverview() {
   const p = state.project;
+  renderCoverage(p.counts);
   $('title').textContent = p.name;
   $('game').textContent = gameLabel(p.config.game);
   $('location').textContent = p.root;
@@ -361,7 +392,9 @@ function paintOverview() {
         }
       }
   }
+  const treeScroll = $('tree').scrollTop;
   $('tree').innerHTML = html;
+  $('tree').scrollTop = treeScroll;
   $('tree')
     .querySelectorAll('[data-scope]')
     .forEach(
@@ -401,6 +434,7 @@ async function loadAssets(append) {
 }
 const filters = () => ({ ...state.scope, status: $('filter').value, query: $('search').value.trim() });
 async function changeFilter(debounce = false) {
+  renderCoverage(state.project.counts);
   clearTimeout(searchTimer);
   ++state.queryId;
   resetImageBatch();
@@ -608,7 +642,7 @@ function detail() {
       const content =
         side === 'source'
           ? '<div class="source-content">' + esc(r.source) + '</div>'
-          : '<textarea id="translation" aria-label="简体中文译文" placeholder="输入译文，或提交翻译任务">' +
+          : '<textarea id="translation" aria-label="简体中文译文" placeholder="等待 AI 翻译，也可手动输入">' +
             esc(r.target || r.existing) +
             '</textarea>';
       compare +=
@@ -634,7 +668,7 @@ function detail() {
     (pic ? '<div id="image-stage"></div>' : '<div class="compare">' + compare + '</div>') +
     '<div class="detail-actions"><button id="one" class="unchosen">' +
     ic('play') +
-    (pic && !r.target ? '翻译图片' : '重新翻译') +
+    (!r.target && !r.existing ? (pic ? '翻译图片' : '翻译此条') : '重新翻译') +
     '</button>' +
     (!pic ? '<button id="save-edit">保存译文</button>' : '') +
     '<button id="approve" class="primary" ' +
@@ -712,7 +746,18 @@ function detail() {
     await refresh();
   }
   if ($('translation')) {
-    $('translation').oninput = () => (state.dirty = true);
+    const syncActions = () => {
+      const empty = !$('translation').value.trim();
+      $('approve').disabled = empty;
+      $('save-edit').disabled = empty || !state.dirty;
+      $('one').classList.toggle('primary', empty);
+      $('approve').classList.toggle('primary', !empty);
+    };
+    $('translation').oninput = () => {
+      state.dirty = true;
+      syncActions();
+    };
+    syncActions();
     click('save-edit', () => act('edit', { target: $('translation').value }));
   }
   if (pic) {
@@ -807,6 +852,7 @@ async function poll() {
       v.error || (v.operation === '构建' || v.message.startsWith('构建') ? v.message : '');
     $('op-status').title = v.error || v.message;
     $('op-status').className = v.error ? 'error' : '';
+    updateRunSummary(v.jobs);
     const active = v.jobs.filter((j) => ['queued', 'running'].includes(j.state));
     $('scan').disabled = active.some((j) => j.kind === 'scan') || v.operation === '构建';
     $('build').disabled = active.some((j) => j.kind === 'build');
@@ -829,14 +875,18 @@ async function poll() {
     const dataSig = JSON.stringify(
       v.jobs
         .filter((j) =>
-          j.kind ? ['done', 'failed', 'paused', 'cancelled'].includes(j.state) : j.counts.done,
+          !['running', 'queued'].includes(j.state),
         )
         .map((j) => [j.id, j.state, j.counts.done || 0]),
     );
     const changed = state.dataProgress !== dataSig && (state.dataProgress || dataSig !== '[]');
     state.dataProgress = dataSig;
     if (finished && v.error) notice(v.error, true);
-    if (changed || finished) {
+    // Refresh the full project at transitions, not once per batch on large tables.
+    const running = active.find((j) => j.state === 'running' && (!j.kind || j.kind === 'workflow'));
+    const checkpoint = running && Date.now() - (state.lastOverview || 0) >= 15000;
+    if (changed || finished || checkpoint) {
+      state.lastOverview = Date.now();
       if (!imageBatch?.active && !imageBatch?.busy) resetImageBatch();
       await refresh();
     }
@@ -1083,6 +1133,8 @@ const desk = createDocking((value) => {
 function windowMenu(anchor) {
   menu(anchor, [...desk.choices(), null, ['专注翻译视图', desk.focus], ['恢复默认布局', desk.reset]]);
 }
+click('plugin-menu', () => pluginStore());
+click('hub-plugins', () => pluginStore());
 click('file-menu', () =>
   menu($('file-menu'), [
     ['新建翻译工程…', createDialog],
@@ -1109,23 +1161,7 @@ click('file-menu', () =>
             : []),
         ]
       : []),
-    [
-      '读写器插件…',
-      () => {
-        popup(
-          '读写器插件',
-          '<p>将开发者提供的插件放入此目录，重启后即可在新建工程时选用。</p><p>' +
-            esc(state.pluginDirectory) +
-            '</p>' +
-            state.pluginErrors.map((x) => '<p class="error">' + esc(x) + '</p>').join('') +
-            (window.desktop
-              ? '<div class="formend"><button id="plugins-folder">打开插件目录</button></div>'
-              : ''),
-        );
-        if ($('plugins-folder'))
-          click('plugins-folder', () => window.desktop.showDirectory(state.pluginDirectory));
-      },
-    ],
+    ['插件仓库…', () => pluginStore()],
     ...state.recent.map((r) => [r.name, () => openProject(r.root)]),
   ]),
 );
@@ -1159,6 +1195,7 @@ click('terms', glossary);
 click('ai-center', () => modelCenter());
 click('scan', () => operation('scan'));
 click('workflow', () => beginFlow());
+initWorkbench();
 click('auto-translate', startAuto);
 click('build', () => operation('build'));
 click('apply', () => applyDialog());

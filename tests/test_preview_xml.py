@@ -1,7 +1,7 @@
 import codecs
 import unittest
 
-from latale_workbench.preview_xml import FIELD, patch_ui_xml
+from game_plugins.latale.preview_xml import FIELD, patch_ui_xml
 
 
 def ui_document(attribute):

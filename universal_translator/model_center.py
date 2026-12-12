@@ -27,6 +27,7 @@ purpose = ContextVar('model_role', default='text')
 
 
 def tables(db):
+    db.execute("CREATE TABLE IF NOT EXISTS invalid_batches(job INTEGER PRIMARY KEY, consecutive INTEGER NOT NULL)")
     db.execute("CREATE TABLE IF NOT EXISTS mc_terms(source TEXT PRIMARY KEY,target TEXT)")
     db.execute("CREATE TABLE IF NOT EXISTS ai_terms(id TEXT PRIMARY KEY,data TEXT)")
     db.execute("CREATE TABLE IF NOT EXISTS ai_runs(job INTEGER PRIMARY KEY,profile TEXT,vocab TEXT)")
@@ -204,6 +205,7 @@ class Session:
         self.jid = jid
         self.options = policy(cfg)
         self.roles = self.options['roles']
+        self.text_limit = 64
         self.lock = threading.Lock()
         self.stage = lambda _: None
         self.stop = p.stopping.is_set
@@ -336,23 +338,51 @@ def split_translate(settings, key, body, workers):
 
     from . import project_ai as ai
 
+    def send(batch, depth=0):
+        rows = batch['entries']
+        try:
+            return ai.translate_text(settings, key, batch), {}
+        except ai.RequestTooLarge as exc:
+            if len(rows) == 1 or depth >= 5:
+                return {}, {r['id']: str(exc) for r in rows}
+            ctx = current.get()
+            size = (len(rows) + 1) // 2
+            if ctx:
+                # Keep the learned limit for subsequent batches of this workflow only.
+                with ctx.lock:
+                    ctx.text_limit = min(ctx.text_limit, size)
+                ctx.stage(f'请求过大 · 自动拆分 {len(rows)} 条')
+            results, failures = {}, {}
+            for chunk in (rows[:size], rows[size:]):
+                smaller = dict(batch, batchId=uuid.uuid4().hex, entries=chunk, referenceOnly=[])
+                success, errors = send(smaller, depth + 1)
+                results.update(success)
+                failures.update(errors)
+                if errors:
+                    # Preserve the completed half, never fan out after a service error.
+                    failures.update({r['id']: next(iter(errors.values())) for r in rows if r['id'] not in results})
+                    break
+            return results, failures
+        except ai.BatchFormatError:
+            # Missing IDs go to the smaller repair pass with the legacy response schema.
+            return {}, {}
+        except (ValueError, InterruptedError) as exc:
+            return {}, {r['id']: str(exc) or '请求已中断' for r in rows}
+
     entries = body['entries']
     if workers == 1 or len(entries) < 2:
-        return ai.translate_text(settings, key, body), {}
+        return send(body)
     size = (len(entries) + workers - 1) // workers
     results, failures = {}, {}
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix='translation') as pool:
         pending = []
         for start in range(0, len(entries), size):
             batch = dict(body, batchId=uuid.uuid4().hex, entries=entries[start : start + size])
-            pending.append((batch, pool.submit(copy_context().run, ai.translate_text, settings, key, batch)))
-        for batch, future in pending:
-            try:
-                results.update(future.result())
-            except ai.BatchFormatError:
-                continue
-            except (ValueError, InterruptedError) as exc:
-                failures.update({row['id']: str(exc) or '请求已中断' for row in batch['entries']})
+            pending.append(pool.submit(copy_context().run, send, batch))
+        for future in pending:
+            success, errors = future.result()
+            results.update(success)
+            failures.update(errors)
     return results, failures
 
 

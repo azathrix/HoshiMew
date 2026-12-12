@@ -1,0 +1,21 @@
+{
+  "id": "minecraft",
+  "name": "MC 整合包汉化",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "扫描整合包或单个模组，保留自带中文，生成中文资源包与任务配置。",
+  "formats": [
+    "模组 JAR",
+    "资源包",
+    "FTB Quests",
+    "KubeJS"
+  ],
+  "files": [
+    "__init__.py",
+    "adapter.py",
+    "apply.py",
+    "legacy.py",
+    "package.py",
+    "quest_text.py"
+  ]
+}

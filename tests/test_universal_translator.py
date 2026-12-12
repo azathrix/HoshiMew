@@ -9,8 +9,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
-from latale_workbench.formats import verify_ldt_rewrite
-from latale_workbench.workspace import Workspace as LegacyWorkspace
+from game_plugins.latale.formats import verify_ldt_rewrite
+from game_plugins.latale.workspace import Workspace as LegacyWorkspace
 from test_workspace import ldt
 from universal_translator.server import Server
 from universal_translator.workspace import Workspace

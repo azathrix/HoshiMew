@@ -10,6 +10,7 @@ from .project import Project
 from .project_ai import Credentials
 from .project_formats import READERS
 from .project_import import resolve_source
+from .plugin_store import PluginStore
 
 
 class Editor:
@@ -18,18 +19,20 @@ class Editor:
         self.credentials = Credentials(shared.path.parent / 'credentials')
         self.plugin_dir = shared.path.parent / 'plugins'
         self.plugin_dir.mkdir(exist_ok=True)
-        self.plugin_errors = []
+        self.store = PluginStore(shared.path.parent)
+        self.plugin_errors = self.store.errors
         import importlib.util
 
+        tables = (formats.PROFILES, formats.READERS, formats.EXTENSIONS, formats.ADAPTERS, formats.PLUGINS)
         for path in sorted(self.plugin_dir.glob('*.py')):
-            snapshot = [table.copy() for table in (formats.PROFILES, formats.READERS, formats.EXTENSIONS)]
+            snapshot = [table.copy() for table in tables]
             try:
                 spec = importlib.util.spec_from_file_location('local_reader_' + path.stem, path)
                 module = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(module)
                 module.register(formats)
             except Exception as exc:
-                for table, previous in zip((formats.PROFILES, formats.READERS, formats.EXTENSIONS), snapshot):
+                for table, previous in zip(tables, snapshot):
                     table.clear()
                     table.update(previous)
                 self.plugin_errors.append(f'{path.name}：{exc}')
@@ -93,6 +96,7 @@ class Editor:
             self.lockfile.close()
         self.lockfile = handle
         self.p = p
+        self.start_error = ''
         self.token = uuid4().hex
         self.recent = [{'root': str(root), 'name': cfg['name'], 'game': cfg['game']}] + [
             r for r in self.recent if r['root'] != str(root)
@@ -103,6 +107,10 @@ class Editor:
         project_jobs.start(p)
 
     def dispatch(self, method, action, data):
+        if (method == 'GET' and action == 'plugin-list') or (
+            method == 'POST' and action in {'plugin-refresh','plugin-install','plugin-import','plugin-remove','plugin-rollback'}
+        ):
+            return self.store.dispatch(action, data)
         # Progress reads use a WAL snapshot, even while another request waits for a writer.
         if method == 'GET' and action == 'progress':
             p = self.p
@@ -143,6 +151,10 @@ class Editor:
             project_jobs.control(p, data['id'], data['action'])
             return {'ok': True}
         with self.lock:
+            if method == 'POST' and action == 'check-restart':
+                if self.p and (self.p.operation or any(j['state'] in ('running','queued') for j in project_jobs.jobs(self.p))):
+                    raise ValueError('请先暂停或等待正在进行的工程任务完成')
+                return {'ok': True}
             if method == 'GET' and action == 'home':
                 return {
                     'profiles': formats.PROFILES,

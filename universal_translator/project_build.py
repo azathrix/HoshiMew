@@ -1,16 +1,11 @@
 """Assemble one delivery from a consistent snapshot. Publish after round-trip validation."""
 
-import json
-from dataclasses import asdict
 from datetime import datetime
-from latale_workbench.game_preview import spf_header
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
-from zipfile import ZIP_DEFLATED, ZipFile
 
-from latale_workbench.formats import file_digest
-from latale_workbench.preview_build import tool_call
+from game_plugins.resources import Delivery, file_digest
 from . import project_formats as fmt
 from .project import VIEW
 from . import picture_regions
@@ -59,15 +54,8 @@ def build(project, report=None, output_name=None):
         scratch = Path(temp)
         delivery = scratch / 'delivery'
         delivery.mkdir()
-        payloads, languages, overlays = {}, {}, {}
-
-        def collect(collection, path, value):
-            path = fmt.safe_path(path)
-            if path in collection and collection[path] != value:
-                raise ValueError(f'多个资源覆写了 {path}。请在条目列表忽略优先级较低的版本')
-            collection[path] = value
-
-        originals = {}
+        adapter = fmt.ADAPTERS.get(cfg['game'])
+        bundle = adapter.delivery() if adapter else Delivery()
         for index, (r, values) in enumerate(by_asset.values()):
             progress(current='处理 ' + r['path'], done=index, total=len(by_asset) + 1)
             reader, path = r['reader'], r['path']
@@ -75,14 +63,6 @@ def build(project, report=None, output_name=None):
             source = project.blob(r['hash']).read_bytes()
             if fmt.digest(source) != r['hash']:
                 raise ValueError('工程源资源指纹不匹配：' + path)
-            if reader == 'lang':
-                bucket = languages.setdefault(path.removesuffix('en_us.json') + 'zh_cn.json', {})
-                previous = project.blob(r['existing_hash']).read_bytes() if r['existing_hash']!=fmt.digest(b'') else b''
-                for key, value in fmt.READERS['lang'].localized(source, previous, values).items():
-                    if key in bucket and value != bucket[key]:
-                        raise ValueError(f'语言键冲突：{key}。请忽略其中一个来源或统一译名')
-                    bucket[key] = value
-                continue
             if fmt.READERS[reader].kind == 'image':
 
                 def translated_image(key):
@@ -98,100 +78,16 @@ def build(project, report=None, output_name=None):
                         source, {k: translated_image(v) for k, v in values.items()}
                     )
                 )
-            elif reader == 'ftb-lang':
-                existing = (
+                bundle.add(r, path, data)
+            else:
+                previous = (
                     project.blob(r['existing_hash']).read_bytes()
-                    if r['existing_hash'] != fmt.digest(b'')
-                    else b''
+                    if r['existing_hash'] != fmt.digest(b'') else b''
                 )
-                data = fmt.READERS[reader].localized(source, existing, values)
-                path = path.replace('/lang/en_us', '/lang/zh_cn')
-            elif reader == 'ldt':
-                data = fmt.READERS[reader].write_table(path, source, values)
-            else:
-                data = fmt.READERS[reader].write(source, values)
-            if cfg['game'] == 'latale' and r['container'].lower().endswith('.spf'):
-                collect(overlays, path.upper(), data)
-            else:
-                if reader == 'ftb':
-                    originals[path] = r['hash']
-                elif reader == 'ftb-lang':
-                    originals[path] = r['existing_hash'] if r['existing_hash'] != fmt.digest(b'') else None
-                collect(payloads, path, data)
+                bundle.write_text(r, fmt.READERS[reader], source, previous, values)
 
         progress(current='封装并回读构建产物', done=len(by_asset), total=len(by_asset) + 1)
-        if cfg['game'] == 'minecraft':
-            for path, values in languages.items():
-                collect(payloads, path, fmt.READERS['lang'].write(b'', values))
-            pack = {p: v for p, v in payloads.items() if p.startswith('assets/')}
-            payloads = {p: v for p, v in payloads.items() if p not in pack}
-            if pack:
-                folder = delivery / 'resourcepacks'
-                folder.mkdir()
-                pack['pack.mcmeta'] = json.dumps(
-                    {'pack': {'pack_format': int(cfg['packFormat']), 'description': cfg['name']}},
-                    ensure_ascii=False,
-                ).encode()
-                archive = folder / 'localization-zh_cn.zip'
-                with ZipFile(archive, 'w', ZIP_DEFLATED) as z:
-                    for path, data in pack.items():
-                        z.writestr(path, data)
-                with ZipFile(archive) as z:
-                    if z.testzip() or any(z.read(p) != v for p, v in pack.items()):
-                        raise ValueError('资源包回读失败')
-
-        for name, data in payloads.items():
-            target = delivery / fmt.safe_path(name)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(data)
-            if target.read_bytes() != data:
-                raise ValueError('回读失败：' + name)
-
-        if overlays:
-            cvoice = next((name for name in fingerprints if name.casefold() == 'cvoice.spf'), 'CVOICE.SPF')
-            official = fmt.source_file(cfg['game'], cvoice, root / cvoice)
-            if not official.is_file() or file_digest(official) != fingerprints.get(cvoice):
-                raise ValueError('构建需要扫描时对应的 CVOICE.SPF，请选择含原版 CVOICE.SPF 的游戏目录并扫描')
-            patch = scratch / 'overlay'
-            for path, data in overlays.items():
-                target = patch / fmt.safe_path(path)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(data)
-            manifest = scratch / 'paths.txt'
-            manifest.write_text('\n'.join(sorted(overlays)) + '\n', encoding='ascii')
-            project.message = '写入并回读 CVOICE.SPF'
-            archive = delivery / 'CVOICE.SPF'
-            progress(current='打包 CVOICE.SPF')
-            tool_call(fmt.native_tool('cvoice_overlay.exe'), official, patch, manifest, archive)
-            progress(current='校验并解包回读 CVOICE.SPF')
-            tool_call(fmt.native_tool('latale-spf.exe'), 'verify', archive)
-            readback = scratch / 'readback'
-            tool_call(fmt.native_tool('latale-spf.exe'), 'unpack', archive, '--output', readback)
-            if any((readback / path).read_bytes() != value for path, value in overlays.items()):
-                raise ValueError('SPF 解包回读失败')
-            required = {'CVOICE.SPF', 'ROWID.SPF', 'BARY.SPF'}
-            installed = {n.upper(): h for n, h in fingerprints.items() if n.upper() in required}
-            if installed.keys() == required:
-                (delivery / 'validation.json').write_text(
-                    json.dumps(
-                        dict(
-                            originalHeader=asdict(spf_header(official)),
-                            previewHeader=asdict(spf_header(archive)),
-                            previewSha256=file_digest(archive),
-                            installedSha256=installed,
-                        )
-                    ),
-                    'utf8',
-                )
-        if cfg['game'] == 'minecraft':
-            files = {
-                f.relative_to(delivery).as_posix(): {'sha256': file_digest(f)}
-                for f in delivery.rglob('*')
-                if f.is_file()
-            }
-            for path, original in originals.items():
-                files[path]['original'] = original
-            (delivery / 'delivery.json').write_text(json.dumps(files, ensure_ascii=False), 'utf8')
+        bundle.publish(delivery, cfg, fingerprints, progress)
         progress(current='发布已校验的构建产物', done=len(by_asset) + 1, total=len(by_asset) + 1)
         final = output / (output_name or datetime.now().strftime('%Y%m%d-%H%M%S') + '-' + uuid4().hex[:5])
         delivery.rename(final)

@@ -14,6 +14,7 @@ function settings(afterSave, initialTab = 'text') {
       ...JSON.parse(cfg.image || '{}'),
     },
     policy: {
+      compact: true,
       batchSize: 16,
       charBudget: 6000,
       guide: '',
@@ -48,6 +49,7 @@ function settings(afterSave, initialTab = 'text') {
     const v = drafts[tab];
     saveDefaults = $('default-ai').checked;
     if (tab === 'policy') {
+      v.compact = $('compact-mode').checked;
       v.batchSize = Number($('batch-size').value);
       v.charBudget = Number($('batch-budget').value);
       v.memory = $('reuse-mode').value;
@@ -197,11 +199,14 @@ function settings(afterSave, initialTab = 'text') {
         '</small></div>';
     } else if (tab === 'policy') {
       content +=
+        '<div class="preset-row"><button id="policy-fast">批量节省 Token</button><button id="policy-safe">小批防截断</button><button id="policy-normal">默认</button></div>' +
+        '<p class="preset-tip">短名称多时用大批次，长对白或经常截断时用小批次。出错时只补发未通过的条目。</p>' +
         '<div class="connection-fields">' +
         field('每批最多条目', 'batch-size', v.batchSize, 'number') +
         field('每批原文字符预算', 'batch-budget', v.charBudget, 'number') +
         '</div>' +
-        '<label class="form-field">彩虹岛同表旧译复用<select id="reuse-mode"><option value="fallback">优先已校对，可沿用一致的草稿</option><option value="approved">仅沿用已校对的译文</option></select></label>' +
+        '<label class="efficiency-option"><input type="checkbox" id="compact-mode">精简请求 · 共享文件路径，缩短回复格式</label>' +
+        '<label class="form-field">同表或同类名称复用<select id="reuse-mode"><option value="fallback">优先已校对，可沿用一致的草稿</option><option value="approved">仅沿用已校对的译文</option></select></label>' +
         '<label class="form-field">给文本模型的风格说明<textarea id="translation-guide" rows="3" maxlength="2000" placeholder="例如：物品名简短，NPC 对话使用自然口语">' +
         esc(v.guide) +
         '</textarea></label>';
@@ -281,6 +286,15 @@ function settings(afterSave, initialTab = 'text') {
       bindBrowse('cfg-source', 'directory');
       bindBrowse('cfg-legacy', 'directory');
     } else if (tab === 'policy') {
+      for (const [id, size, budget] of [['fast', 40, 6000], ['safe', 8, 2400], ['normal', 16, 6000]]) {
+        click('policy-' + id, () => {
+          $('batch-size').value = size;
+          $('batch-budget').value = budget;
+          $('compact-mode').checked = true;
+          read();
+        });
+      }
+      $('compact-mode').checked = v.compact;
       $('reuse-mode').value = v.memory;
       $('batch-size').min = 1;
       $('batch-size').max = 64;

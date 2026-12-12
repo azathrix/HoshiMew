@@ -21,6 +21,10 @@ from .workspace import Workspace
 
 WEB = Path(__file__).with_name('web')
 STATIC = {
+    '/plugin-store.js': ('plugin-store.js', 'text/javascript'),
+    '/plugin-store.css': ('plugin-store.css', 'text/css'),
+    '/workbench.js': ('workbench.js', 'text/javascript'),
+    '/workbench.css': ('workbench.css', 'text/css'),
     '/hoshimew.png': ('hoshimew.png', 'image/png'),
     '/': ('index.html', 'text/html'),
     '/settings.js': ('settings.js', 'text/javascript'),
@@ -179,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path.startswith('/api/editor/'):
                 action = url.path.rsplit('/', 1)[-1]
-                fields = args if method == 'GET' else json.loads(self.body(256 * 1024))
+                fields = args if method == 'GET' else json.loads(self.body(6 * 1024**2 if action == 'plugin-import' else 256 * 1024))
                 value = self.server.editor.dispatch(method, action, fields)
                 if isinstance(value, bytes):
                     self.reply(200, value, 'image/png')

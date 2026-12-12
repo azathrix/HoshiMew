@@ -85,7 +85,7 @@ def compatible_candidate(name, target, glossary):
 
 
 def policy(cfg):
-    return {'batchSize': 16, 'charBudget': 6000, 'memory': 'fallback', 'guide': ''} | json.loads(
+    return {'batchSize': 16, 'charBudget': 6000, 'compact': True, 'memory': 'fallback', 'guide': ''} | json.loads(
         cfg.get('textPolicy', '{}')
     )
 
@@ -109,8 +109,8 @@ def text_batch(rows, options):
     for row in rows:
         if result and (
             row['asset'] != first['asset']
-            or row['last_error']
-            or first['last_error']
+            or bool(row['last_error']) != bool(first['last_error'])
+            or (first['last_error'] and (len(result) >= 4 or LINE_END.search(first['source']) or LINE_END.search(row['source'])))
             or size + len(row['source']) > options['charBudget']
         ):
             break

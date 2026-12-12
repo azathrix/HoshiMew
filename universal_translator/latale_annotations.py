@@ -10,7 +10,7 @@ from pathlib import Path
 def index():
     source = (
         Path(__file__).resolve().parents[1]
-        / 'latale_workbench/data/releases/359.1326/images/image-patch-plan.json'
+        / 'game_plugins/latale/data/releases/359.1326/images/image-patch-plan.json'
     )
     if not source.is_file():
         return {}

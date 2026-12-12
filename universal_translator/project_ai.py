@@ -27,6 +27,10 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+class RequestTooLarge(ValueError):
+    """The endpoint rejected this request before producing a translation."""
+
+
 class TemporaryModelError(ValueError):
     def __init__(self, message, retry_after=0):
         super().__init__(message)
@@ -87,6 +91,8 @@ def _request(url, data, key, media, binary):
             429: '服务限流或额度不足',
         }.get(exc.code, '服务端出错' if exc.code >= 500 else '请求被拒绝')
         message = f'HTTP {exc.code} · {hint}'
+        if exc.code == 413:
+            raise RequestTooLarge(message) from None
         if exc.code in (408, 429, 500, 502, 503, 504):
             interval = exc.headers.get('Retry-After', '')
             # A long or date-based server cooldown is left for a later resume.
@@ -197,12 +203,19 @@ def translate_text(settings, key, batch):
 
 def _translate_text(settings, key, batch):
     guide = batch.get('style', '')
+    from .server_prompt import COMPACT_INSTRUCTIONS
+
     instruction = INSTRUCTIONS
-    if batch.get('game')=='minecraft':
-        instruction+='\n保持同模组已有译名的风格。方块名、物品名按 Minecraft 简中命名习惯翻译，颜色等变体与 referenceOnly 中的同类物品一致。'
-        if any('.' in row.get('context','') and 'wall_sign' in row['context'] for row in batch.get('entries',[])):
-            instruction+=' Wall Sign 的 wall 表示安装方式，译为“墙上的＋同款告示牌名”，颜色和材质修饰告示牌，不修饰墙。'
-    instruction += ('\n本工程译风：' + guide if guide else '')
+    if batch.get('compact'):
+        from .text_batches import compact_request
+        batch = compact_request(batch)
+        instruction = COMPACT_INSTRUCTIONS
+    if batch.get('game') == 'minecraft':
+        instruction += '\n按 Minecraft 简中和同模组参考译名翻译方块和物品。'
+        if any('wall_sign' in row.get('context','') for row in batch.get('entries',[])):
+            instruction += ' Wall Sign 按“墙上的＋同款告示牌名”翻译，修饰语修饰告示牌。'
+    if guide:
+        instruction += '\n本工程译风：' + guide
     if settings.get('engine') in text_cli.AGENTS:
         ctx = model_center.current.get()
         text = text_cli.translate(settings, instruction, batch, ctx.options['timeout'] if ctx else 180)
@@ -228,7 +241,7 @@ def chat_completion(settings, key, batch, instruction):
             'model': settings['model'],
             'messages': [
                 {'role': 'system', 'content': instruction},
-                {'role': 'user', 'content': json.dumps(batch, ensure_ascii=False)},
+                {'role': 'user', 'content': json.dumps(batch, ensure_ascii=False, separators=(',', ':'))},
             ],
         },
         key,
@@ -245,13 +258,22 @@ class BatchFormatError(ValueError):
 
 
 def parse_translations(text, batch):
-    if text.startswith('```') and text.endswith('```'):
-        text = text.partition('\n')[2][:-3].strip()
+    def unique(pairs):
+        out = {}
+        for key, value in pairs:
+            if key in out:
+                raise ValueError('duplicate key')
+            out[key] = value
+        return out
+
+    # Accept a single JSON object surrounded by markdown, never a second batch.
     try:
-        result = json.loads(text)
+        result = json.loads(text[text.index('{'):text.rindex('}') + 1], object_pairs_hook=unique)
         items = result['translations']
     except (ValueError, KeyError, TypeError):
         raise BatchFormatError('模型未按批次协议返回含 translations 的 JSON 译文') from None
+    if isinstance(items, dict):
+        items = [{'id': k, 'translation': v} for k, v in items.items()]
     if result.get('batchId') != batch['batchId'] or not isinstance(items, list):
         raise BatchFormatError('模型返回的批次与请求不符')
     ids = {row['id'] for row in batch['entries']}

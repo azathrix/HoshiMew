@@ -9,12 +9,12 @@
 | Python、SQLite、PyInstaller | 本地服务、工程存储、封装 | [Python](https://www.python.org/)、[SQLite](https://sqlite.org/)、[PyInstaller](https://pyinstaller.org/) |
 | Pillow、NumPy | 图像处理 | [Pillow](https://github.com/python-pillow/Pillow)、[NumPy](https://github.com/numpy/numpy) |
 
-## 彩虹岛 SPF 可选支持
+## 彩虹岛 SPF 格式
 
-公开源码与默认构建不包含第三方 SPF 程序、原版归档、游戏贴图或本机历史按钮标注。MC 和散装 LDT、PNG 不需要这些程序。
+彩虹岛韩服插件的 [SPF 读写实现](game_plugins/latale/spf.py) 使用 Python 与 NumPy。格式互操作参考了 [latale-tools-rust v0.0.5 的 SPF 模块](https://github.com/mago960806/latale-tools-rust/tree/v0.0.5/src/spf)。本项目不分发该工具，编辑器和插件运行时均无需该工具。仓库内的 [Rust 示例](game_plugins/latale/tools/cvoice_overlay.rs) 仅供历史工作流参考，不进入插件包。
 
-如有权使用 [latale-tools-rust](https://github.com/mago960806/latale-tools-rust) v0.0.5，可在上游源码的 examples 目录放入本仓库的 [cvoice_overlay.rs](latale_workbench/tools/cvoice_overlay.rs)，按上游环境构建。需要的命令为 `cargo build --release --bin latale-spf --example cvoice_overlay`。将生成的 latale-spf.exe 与 cvoice_overlay.exe 放入独立的可信目录，设置用户环境变量 `GAME_TRANSLATOR_SPF_TOOLS` 为该目录的绝对路径，重启应用。请单独确认相关程序的使用和分发条件，勿将本地配套文件直接加入公开发行包。
+请自行取得有权使用的游戏数据。发行包和插件包不含游戏归档、贴图和本机历史按钮标注。
 
 ## 模型与图标
 
-Ollama、Codex、OpenCode 等均由用户自行安装或配置。模型调用可能产生费用，翻译内容可能发送到第三方。星喵形象为本项目使用生成式 AI 设计，图标文件位于 universal_translator/web/hoshimew.png 和 universal_translator/app.ico。项目与游戏或模型提供商没有官方隶属关系。
+Ollama、Codex、OpenCode 等均由用户自行安装或配置。模型调用可能产生费用，翻译内容可能发送到第三方。星喵形象为本项目使用生成式 AI 设计，[透明原图](brand/hoshimew.png)用于生成 [Web Logo](universal_translator/web/hoshimew.png) 和 [Windows 图标](universal_translator/app.ico)。项目与游戏或模型提供商没有官方隶属关系。

@@ -9,6 +9,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+from ..resources import write_json as write_json
 from .formats import (
     DEFAULT_CONFIG, DEFAULT_CONFIG_SETTING, HANGUL, KANA, NUMBERS, OUTPUT_ENCODING, TOKENS,
     file_digest, ldt_layout, read_config, replace_text, resource_tables, text_cells, verify_ldt_rewrite,
@@ -111,21 +112,6 @@ def glossary_pattern(source: str):
         particles = r'(?:으로부터|에게서|에서는|에선|으로|에서|에게|부터|까지|보다|을|를|이|가|은|는|도|만|와|과|의|로|에)'
         return re.compile(r'(?<![가-힣])' + re.escape(source) + rf'(?={particles}?(?![가-힣]))')
     return re.compile(re.escape(source))
-
-
-def write_json(path: Path, payload: dict) -> None:
-    if path.suffix.lower() != '.json':
-        raise ValueError('输出文件需要使用 .json 扩展名')
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, delete=False) as stream:
-            temporary = Path(stream.name)
-            json.dump(payload, stream, ensure_ascii=False, indent=2)
-            stream.write('\n')
-        temporary.replace(path)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 def publish_directory(source: Path, destination: Path) -> Path:

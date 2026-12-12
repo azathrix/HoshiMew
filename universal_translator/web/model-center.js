@@ -41,7 +41,7 @@ function usageLine(u) {
     u.cached ? '复用 ' + u.cached + ' 项' : '',
     u.retries ? '重试 ' + u.retries + ' 次' : '',
     u.fallbacks ? '切换备用 ' + u.fallbacks + ' 次' : '',
-    u.seconds.toFixed(1) + ' 秒',
+    u.seconds ? u.seconds.toFixed(1) + ' 秒' : '',
     expense(u),
   ]
     .filter(Boolean)

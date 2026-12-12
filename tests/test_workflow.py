@@ -129,6 +129,39 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(report['results'],{'done':2})
         self.assertEqual(self.p.page({})['rows'][0]['target'],'城镇 %s')
 
+    def test_oversized_request_lowers_remaining_workflow_batches(self):
+        self.source.write_bytes(ldt('안녕하세요','하나','둘','셋','봄빛','여름밤','가을날','겨울눈'))
+        self.p.configure({'textPolicy': {'batchSize':4,'charBudget':256,'memory':'approved'}})
+        seen = []
+
+        def respond(url, data, *args):
+            entries = json.loads(data['messages'][1]['content'])['entries']
+            seen.append(len(entries))
+            if len(entries) > 2:
+                raise ai.RequestTooLarge('413')
+            return translated(data, '译名')
+
+        self.post.side_effect = respond
+        result = self.execute(self.begin())
+        self.assertEqual(result['state'], 'done', result)
+        self.assertEqual(seen, [4, 2, 2, 2, 2])
+
+    def test_oversized_proof_splits_without_translating_twice(self):
+        requests = []
+
+        def respond(url, data, *args):
+            entries = json.loads(data['messages'][1]['content'])['entries']
+            proof = 'draft' in entries[0]
+            requests.append((proof, len(entries)))
+            if proof and len(entries) > 2:
+                raise ai.RequestTooLarge('413')
+            return translated(data, '译名')
+
+        self.post.side_effect = respond
+        result = self.execute(self.begin(proof=True))
+        self.assertEqual(result['state'], 'done', result)
+        self.assertEqual(requests, [(False, 4), (True, 4), (True, 2), (True, 2)])
+
     def test_only_incomplete_review_rows_are_requested_again(self):
         self.source.write_bytes(ldt('마을', '도시'))
         seen = []

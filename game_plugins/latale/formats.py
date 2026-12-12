@@ -1,4 +1,3 @@
-import hashlib
 import json
 import re
 import struct
@@ -6,6 +5,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
+from ..resources import PRINTF, file_digest as file_digest
 
 SOURCE_ENCODING = 'cp949'
 OUTPUT_ENCODING = 'gbk'
@@ -18,8 +18,6 @@ SPF_ENCRYPTED = 0x80000000
 HANGUL = re.compile(r'[\u1100-\u11ff\u3131-\u318e\ua960-\ua97f\uac00-\ud7ff]')
 KANA = re.compile(r'[\u3041-\u3096\u30a1-\u30fa]+')
 NUMBERS = re.compile(r'\d+(?:[.,]\d+)*(?:[%％])?')
-PRINTF = (r'%(?:%|(?:\d+\$)?[-+ #0]*(?:\d+|\*(?:\d+\$)?)?'
-          r'(?:\.(?:\d*|\*(?:\d+\$)?))?(?:hh|ll|I32|I64|[hlLzjt])?[diouxXeEfFgGaAcCsSpn])')
 LEVEL = r'(?i:[us]?lv)'
 TOKENS = re.compile(
     rf'(?:(?<![A-Za-z0-9])|(?<=\\[nrt])){LEVEL}\.?[ \t]*(?:[0-9]+|{PRINTF})(?:\.(?![0-9]))?'
@@ -46,13 +44,6 @@ class LdtLayout:
     types: tuple[int, ...]
     rows: int
 
-
-def file_digest(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open('rb') as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def ldt_layout(data: bytes) -> LdtLayout:

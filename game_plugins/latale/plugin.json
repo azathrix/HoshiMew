@@ -1,0 +1,26 @@
+{
+  "id": "latale",
+  "name": "彩虹岛韩服翻译",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "读取韩服游戏资源，导入旧译文，生成并校验 CVOICE 覆盖包。无需另装 SPF 工具。",
+  "formats": [
+    "SPF",
+    "LDT",
+    "界面图片",
+    "旧译导入"
+  ],
+  "files": [
+    "__init__.py",
+    "adapter.py",
+    "apply.py",
+    "formats.py",
+    "game_preview.py",
+    "legacy.py",
+    "package.py",
+    "preview_xml.py",
+    "spf.py",
+    "workspace.py",
+    "TranslateConfig.json"
+  ]
+}

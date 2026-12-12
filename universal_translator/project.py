@@ -7,8 +7,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-from latale_workbench.formats import file_digest
-from latale_workbench.workspace import STARTER_TERMS
+from game_plugins.resources import file_digest
 
 from . import image_entries, model_center, picture_regions, text_cli
 from . import project_formats as fmt
@@ -133,9 +132,10 @@ class Project:
                         if k in ('text', 'image', 'textPolicy')
                     ),
                 )
-            if game == 'latale':
+            starter_terms = getattr(fmt.ADAPTERS.get(game), 'STARTER_TERMS', ())
+            if starter_terms:
                 db.executemany(
-                    'INSERT OR IGNORE INTO terms VALUES (?,?)', [(s, t) for s, t, _ in STARTER_TERMS]
+                    'INSERT OR IGNORE INTO terms VALUES (?,?)', [(s, t) for s, t, _ in starter_terms]
                 )
         return p
 
@@ -147,6 +147,8 @@ class Project:
             raise ValueError('此目录没有翻译工程')
         with self.db() as db:
             cfg = dict(db.execute('SELECT key,value FROM config'))
+            if cfg.get('game') not in fmt.PROFILES:
+                raise ValueError('请先安装此工程使用的游戏读写器：' + cfg.get('game', '未知'))
             listing_indexes(db)
             image_entries.ensure_tables(db)
             model_center.tables(db)
@@ -179,8 +181,6 @@ class Project:
             image_entries.upgrade(db)
         if cfg.get('schema') != '3':
             raise ValueError('不支持此工程版本')
-        if cfg['game'] not in fmt.PROFILES:
-            raise ValueError('请先安装此工程使用的游戏读写器：' + cfg['game'])
         cfg['sourceLanguage'] = fmt.PROFILES[cfg['game']]['language']
         return cfg
 
@@ -214,7 +214,8 @@ class Project:
             if policy.get('memory') not in ('approved', 'fallback'):
                 raise ValueError('请选择有效的旧译复用策略')
             updates['textPolicy'] = json.dumps(
-                dict(batchSize=limit, charBudget=budget, guide=guide, memory=policy['memory'])
+                dict(batchSize=limit, charBudget=budget, guide=guide, memory=policy['memory'],
+                     compact=policy.get('compact', True) is True)
             )
         for kind in ('text', 'image'):
             if kind not in data:

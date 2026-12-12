@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PIL import Image
-from latale_workbench.formats import SPF_ENTRY
+from game_plugins.latale.formats import SPF_ENTRY
 from test_workspace import ldt
 from universal_translator import project_jobs as jobs
 from universal_translator.project import Project

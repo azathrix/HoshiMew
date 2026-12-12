@@ -6,13 +6,13 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from latale_workbench.formats import (
+from game_plugins.latale.formats import (
     OUTPUT_ENCODING, file_digest, ldt_layout, ldt_string_spans, replace_text, text_cells, verify_ldt_rewrite,
 )
-from latale_workbench.preview_build import assemble_game_preview, read_report
-from latale_workbench.workspace import write_json
+from game_plugins.latale.preview_build import assemble_game_preview, read_report
+from game_plugins.latale.workspace import write_json
 
-from .plugins import Latale, cell_key, latale_table
+from game_plugins.latale.legacy import Latale, cell_key, latale_table
 from .workspace import Workspace
 
 

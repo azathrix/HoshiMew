@@ -1,0 +1,172 @@
+/* Shared desktop surfaces. Dock resizing remains immediate. */
+:root {
+  --accent:#3858cd;
+  --accent-ink:#2446b0;
+  --accent-soft:#eaf0ff;
+  --line:#dee4ef;
+  --line-strong:#c2cde0;
+  --strip:#f0f3f9;
+  --separator:#dce3f0;
+  --ink:#1d2c49;
+  --muted:#596a84;
+  --teal:#007969;
+  --hover:#edf2fc;
+}
+body { font-variant-numeric: tabular-nums; }
+button,select,input,textarea { border-radius:6px }
+button { transition:background-color .13s,border-color .13s,color .13s,box-shadow .15s }
+button.primary:not(:disabled) { box-shadow:0 2px 4px #2346ab21 }
+button.primary:not(:disabled):hover { background:#2e49b2 }
+button:focus-visible,select:focus-visible { outline:2px solid #7d9cfc;outline-offset:-2px }
+button:active:not(:disabled) { filter:brightness(.96) }
+.menubar { height:41px }
+.brand { gap:9px }
+.brand strong { letter-spacing:.035em }
+.menulinks button { padding-inline:10px;font-size:13px }
+.at-home .menupath,.at-home .menulinks button:disabled,.at-home #layout-menu { display:none }
+#hub {
+  background:radial-gradient(ellipse at 20% 80%,#dcf6fa80,transparent 54%),
+             radial-gradient(ellipse at 80% 20%,#e5e4ffb0,transparent 60%),#f5f8ff;
+  padding:32px;display:grid;place-items:center
+}
+#hub .launcher {
+  display:grid;grid-template-columns: minmax(300px, .95fr) 1.18fr;
+  width:min(860px,94%);padding:0;overflow:hidden;
+  border:1px solid #dfe6f3;border-radius:20px;box-shadow:0 24px 68px #304d8714,0 3px 9px #24395908
+}
+.start-intro,.start-history { min-width:0;padding:44px 36px }
+.start-intro {
+  display:flex;align-items:center;flex-direction:column;
+  background:linear-gradient(150deg,#f8fbff,#eef3ff 60%,#ebf8fa);
+  border-right:1px solid var(--line);
+}
+.start-intro img { filter:drop-shadow(0 7px 8px #46428520);margin-bottom:15px }
+.start-name { color:var(--accent);font:700 17px 'Segoe UI';letter-spacing:.04em }
+.launcher .start-intro h1 { font-size:30px;font-weight:700;margin:4px 0 8px;letter-spacing:.07em }
+.start-intro p { font-size:14px }
+.launcher .actions { margin-top:28px;gap:10px }
+.launcher .actions button { min-height:40px;font-size:14px;padding-inline:14px }
+.launcher .recenthead { margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line) }
+.launcher .recenthead h2 { font-size:17px;color:var(--ink);font-weight:650 }
+.start-history {align-self:center}
+.start-history #recent { max-height:min(325px,53vh);overflow:auto }
+.start-history .no-recent { font-size:14px;line-height:1.8;padding-block:10px }
+.start-history .no-recent b { color:var(--ink) }
+.start-history .no-recent p { margin:10px 0 24px }
+.start-history .no-recent small { display:block;font-size:12px }
+.start-history .recentrow {
+  width:100%;display:grid;grid-template-columns:24px 1fr auto;gap:3px 8px;
+  text-align:left;padding:10px;border:1px solid transparent;border-radius:9px
+}
+.start-history .recentrow:hover { background:var(--hover);border-color:var(--line) }
+.start-history .recentrow i { grid-row:1/3;font-size:20px;color:var(--accent) }
+.start-history .recentrow strong,.start-history .recentrow small { overflow:hidden;text-overflow:ellipsis }
+.start-history .recentrow small { grid-column:2/4;font-size:12px }
+.start-history .recentrow span { color:var(--muted);font-size:12px }
+.toolbar { height:48px;background:#fbfcff;padding-inline:12px }
+.toolbar .commands button { min-height:32px;font-size:13px }
+#workflow { border-radius:7px 0 0 7px;box-shadow:none }
+#plan-options { border-radius:0 7px 7px 0;margin-left:-4px;color:white;background:var(--accent);border-left:1px solid #ffffff55;padding-inline:7px }
+#plan-options:hover { background:var(--accent-ink) }
+#queue { border-color:#d6e1fb }
+.toolbar .commands #queue-label { max-width:19ch;overflow:hidden;text-overflow:ellipsis }
+.docktabs { background:#f4f6fc }
+.dock-tab.chosen { box-shadow:inset 0 2px var(--accent) }
+.dock-tab.chosen .paneltab { color:var(--accent-ink);font-weight:600 }
+.split { transition:background-color .12s }
+#panel-tree { container:resource / size }
+#overview-strip { border-bottom:1px solid var(--line);padding:12px 13px 10px;background:linear-gradient(130deg,#fafcff,white) }
+.coverage-line,#coverage-stats button { display:flex;align-items:center;justify-content:space-between }
+.coverage-line { font-size:12px }
+.coverage-line strong { font-size:16px;color:var(--accent);font-weight:650 }
+.coverage-track { height:6px;background:#e4eafa;overflow:hidden;border-radius:5px;margin:9px 0 }
+#coverage-fill { display:block;height:100%;background:linear-gradient(90deg,#4664d5,#24aa9b);transition:width .32s ease-out }
+#coverage-stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px }
+#coverage-stats button { min-height:28px;gap:4px;padding:3px 6px;font-size:12px;border-color:transparent;color:var(--muted) }
+#coverage-stats button:hover,#coverage-stats button[aria-pressed=true] { background:var(--accent-soft);color:var(--accent-ink) }
+#coverage-stats b { overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:600 }
+#coverage-stats [data-status=missing] b { color:var(--amber) }
+@container resource (max-width:245px) { #coverage-stats {grid-template-columns:1fr;max-height:88px;overflow:auto} }
+@container resource (max-height:320px) { #coverage-stats {display:none} #overview-strip {padding:4px 12px} }
+@container resource (max-height:200px) { #overview-strip {display:none} }
+#panel-edit { background:#f5f7fc }
+#detail:not(.image-detail) {padding:16px 18px}
+#detail:not(.image-detail) .comp-head strong {font-size:14px;font-weight:600}
+#detail .compare { border-radius:10px;box-shadow:0 2px 8px #273f6608 }
+#detail .lang-head { font-size:13px;font-weight:600;height:40px }
+.lang-code { padding:3px 6px;font-size:11px }
+.source-content,#translation { font-size:15px;line-height:1.75;padding:16px }
+#translation:focus { box-shadow: inset 0 0 0 2px #adc0ff }
+#detail .detail-actions { gap:7px;flex-wrap:wrap }
+#detail .detail-actions button { font-size:13px;min-height:32px }
+#task-attention { padding:6px 9px;display:flex;align-items:center;gap:6px;background:var(--accent-soft);border-bottom:1px solid var(--line) }
+#task-attention.trouble { background:#ffefe8 }
+#panel-jobs:has(#task-attention.trouble:not([hidden])) #op-status.error {display:none}
+#flow-report .flow-issues {max-height:22vh;overflow-y:auto}
+#flow-report .flow-issue {padding:9px 12px}
+#flow-report .flow-issue span {line-height:1.5}
+#task-attention button { font-size:12px;padding:4px 8px;min-height:28px }
+#task-attention .issue-description { flex:1;display:block;text-align:left;overflow:hidden;text-overflow:ellipsis;border:0;background:none;color:var(--accent-ink) }
+#task-attention.trouble .issue-description { color:#a53624 }
+.job-scroll { min-height:0 }
+#flow-live .flow-progress { background:linear-gradient(115deg,#f2f6ff,#f6fbff);border:1px solid var(--line);border-radius:10px;padding:18px; }
+#flow-live #flow-resource {margin:4px 0 0;line-height:1.6;overflow-wrap:anywhere}
+#flow-live #flow-label {overflow-wrap:anywhere}
+#flow-live #flow-counter {font-variant-numeric:tabular-nums}
+#flow-live progress {height:8px;border-radius:5px;overflow:hidden}
+#flow-live progress::-webkit-progress-bar {background:#dce5f9}
+#flow-live progress::-webkit-progress-value {background:linear-gradient(90deg,var(--accent),#208b9d);transition:width .32s ease-out}
+#flow-confirm .flow-options label {cursor:pointer}
+#flow-confirm .auto-kinds label {transition:background-color .15s,border-color .15s}
+#flow-confirm .auto-kinds label:has(:disabled) {background:#f8f9fc;color:var(--muted)}
+.job-title { font-weight:600 }
+.job-links button { min-height:30px }
+footer { height:27px;font-size:12px;background:#fbfcff;gap:14px }
+#location { overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:36vw }
+#run-summary { min-width:0;max-width:55vw;overflow:hidden;text-overflow:ellipsis;display:block;background:transparent;border:none;font-size:12px;color:var(--accent-ink);padding:3px 8px }
+#run-summary:hover {background:var(--hover)}
+#modal { border-radius:12px;box-shadow:0 16px 64px #1f325434,0 3px 12px #1f32541f }
+#modal::backdrop { background:#1427474f }
+#modal .dialoghead {padding:12px 18px;background:#f7f9ff}
+#modal .dialoghead h2 {font-size:16px}
+#modal .formend { position:sticky;bottom:0;background:var(--panel);z-index:1;flex-wrap:wrap }
+#modal-body .formend button {min-height:33px}
+.scope-actions,.preset-row,.efficiency-option {display:flex;align-items:center;gap:7px}
+.scope-actions {margin:10px 0 6px}
+.scope-actions strong {margin-right:auto;font-size:13px}
+.scope-actions button {min-height:28px;padding:3px 9px;font-size:12px}
+.efficiency-option,.preset-tip {font-size:13px;margin:10px 0;color:var(--muted)}
+.preset-row button {flex:1}
+#toast {border-radius:8px;box-shadow:0 8px 22px #152c5324}
+@media(max-width:1190px) {
+  .toolbar { padding-inline:6px }
+  .toolbar .commands button { font-size:12px;gap:4px;padding-inline:6px }
+  .toolbar .commands { gap:2px }
+  #plan-options { margin-left:-2px }
+  .toolbar .commands #queue-label {max-width:18ch}
+}
+@media(max-width:1030px) {
+  .toolbar .commands button i {display:none}
+  .toolbar .commands #queue-label {max-width:17ch}
+  #auto-translate {font-size:12px}
+  .menulinks button {padding-inline:7px}
+}
+#flow-confirm .auto-kinds {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#flow-confirm .auto-kinds label {min-width:0}
+#flow-confirm .auto-kinds small {overflow-wrap:anywhere;white-space:normal}
+#flow-confirm .auto-kinds label span {min-width:0}
+#flow-report .flow-issue {min-height:34px}
+#flow-report .flow-stats div {transition:background-color .15s}
+#flow-report .flow-stats div:hover {background:#edf3ff}
+@media (max-height:700px) {
+  #flow-confirm .flow-options {gap:6px;margin-block:8px}
+  #flow-confirm .flow-steps {padding-block:6px;margin-bottom:8px}
+  #flow-confirm .scope-actions {margin-block:4px}
+}
+@keyframes enter-surface {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes appear {from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference) {
+  #modal[open], #toast:not([hidden]), .launcher, #menu-pop:not([hidden]) {animation:enter-surface .16s ease-out}
+  .job-body:not([hidden]), .dockbody:not([hidden]), #document:not([hidden]) {animation:appear .14s ease-out}
+}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important;animation:none!important } }

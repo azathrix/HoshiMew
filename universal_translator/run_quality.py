@@ -124,6 +124,21 @@ def review(session, callback, settings, key, batch):
         style=batch.get('style', '')
         + '\n逐条校对 draft。对照原文核查漏译、含义相反、数字、术语、同一按钮各状态及占位符。只改有问题的译文，正确的原样返回，每条都要返回。',
     )
+    def proof(part, depth=0):
+        try:
+            return session.text(callback, settings, key, part, 'proof')
+        except ai.RequestTooLarge as exc:
+            rows = part['entries']
+            if len(rows) == 1 or depth == 5:
+                raise ValueError('校对请求仍过大，请缩短校对提示。重试可复用初译') from exc
+            session.stage(f'校对请求过大 · 拆分 {len(rows)} 条，沿用初译')
+            middle = (len(rows) + 1) // 2
+            result = {}
+            for chunk in (rows[:middle], rows[middle:]):
+                subset = dict(part, batchId=uuid.uuid4().hex, entries=chunk, referenceOnly=[])
+                result.update(proof(subset, depth + 1))
+            return result
+
     # A malformed review must not trigger the first-pass translation repair path.
     edited = {}
     missing = selected
@@ -132,7 +147,7 @@ def review(session, callback, settings, key, batch):
             session.stage(f'补校漏项 · {len(missing)} 条')
             body = dict(body, batchId=uuid.uuid4().hex, entries=missing)
         try:
-            edited.update(session.text(callback, settings, key, body, 'proof'))
+            edited.update(proof(body))
         except ai.BatchFormatError as exc:
             if attempt:
                 raise ValueError('校对回复格式错误，重试可复用初译') from exc
