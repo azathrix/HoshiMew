@@ -15,7 +15,17 @@ jobs:
           node-version: "24"
       - run: python -m pip install -r requirements.txt
       - run: python -X utf8 game_plugins/package_plugins.py --check
-      - run: python -X utf8 -m unittest discover -s tests
+      - name: Test editor and game plugins
+        shell: python -X utf8 {0}
+        run: |
+          import sys, unittest
+          sys.path.insert(0, '.')
+          tests = unittest.defaultTestLoader.discover('tests')
+          result = unittest.TextTestRunner().run(tests)
+          for test, message in result.failures + result.errors:
+              detail = message[-1400:].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title={test.id()}::{detail}')
+          sys.exit(not result.wasSuccessful())
       - name: Check JavaScript
         shell: pwsh
         run: |
