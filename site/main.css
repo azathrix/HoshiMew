@@ -1,0 +1,95 @@
+* { box-sizing:border-box }
+:root { color:#1d2450; --accent:#5147ce; --dim:#535b7b; --line:#dde0f2; scroll-behavior:smooth }
+body { margin:0; font:16px/1.7 "Segoe UI","Microsoft YaHei",sans-serif }
+.wrap { width:min(1090px,88%); margin:auto }
+a { text-decoration:none; color:var(--accent); font-weight:600 }
+a:hover { color:#342780 }
+a,button { transition:color .18s,background .18s,transform .2s }
+a:focus-visible,button:focus-visible,summary:focus-visible { outline:3px solid #938afb; outline-offset:4px }
+nav,.row,.brand,.buttons,.version,.download,.switch { display:flex; align-items:center }
+nav { gap:34px; height:74px; font-size:15px }
+nav a { color:var(--dim) }
+.brand { margin-right:auto; gap:10px; font-size:23px; letter-spacing:-.8px; color:#1d2450; font-weight:800 }
+.git { padding:6px 15px; border-radius:13px; border:1px solid var(--line); color:#242750 }
+.sky { background:radial-gradient(ellipse at 76% 44%,#dbdaff 0%,transparent 47%),linear-gradient(118deg,#f6faff,#f4f3ff 60%,#fff2fa); overflow:hidden }
+.hero { display:grid; grid-template-columns:1.12fr 1fr; align-items:center; min-height:535px; padding:62px 0 }
+.version { width:fit-content; gap:7px; border-radius:24px; background:#ffffffaf; border:1px solid #dfe0fa; padding:4px 13px; font-size:13px }
+.version i { width:7px; height:7px; border-radius:50%; background:#3ec69f }
+h1,h2,h3 { line-height:1.28; margin:0; letter-spacing:-.025em }
+h1 { font-size:clamp(54px,6vw,78px); margin:17px 0 8px; letter-spacing:.02em }
+h1 span { color:#ffbb42; font-size:.5em; margin-left:9px; vertical-align:top }
+h2 { font-size:clamp(24px,2.6vw,32px) }
+.hero h2 { font-size:clamp(20px,2.2vw,27px); color:var(--accent) }
+p { color:var(--dim); margin:10px 0 }
+.intro p { font-size:17px; max-width:455px; margin:18px 0 27px }
+.buttons { gap:22px }
+.download { gap:10px; padding:14px 23px; border-radius:15px; color:white; background:#5147ce; box-shadow:0 8px 18px #5147ce38 }
+.download:hover { transform:translateY(-3px); color:white; background:#3e34b3 }
+small { display:block; margin-top:16px; color:var(--dim); font-size:13px }
+.art { position:relative; isolation:isolate; aspect-ratio:1.25; display:grid; place-items:center }
+.art img { width:59%; height:auto; transform:rotate(7deg); filter:drop-shadow(0 16px 0 #5d519d1c); animation:drift 6s ease-in-out infinite }
+.planet,.orbit { position:absolute; z-index:-1; border-radius:50% }
+.planet { width:78%; aspect-ratio:1; background:linear-gradient(145deg,#ffffffb3,#c4bcff75 94%); border:2px solid white; box-shadow:0 0 0 13px #ffffff40 }
+.orbit { width:110%; height:47%; transform:rotate(-24deg); border:2px solid white }
+.orbit:after { content:""; position:absolute; bottom:6%; right:20%; width:16px; height:16px; border-radius:50%; background:#ff92af; box-shadow:0 0 0 6px #ffffff80 }
+.bubble { position:absolute; padding:8px 21px; background:white; border-radius:20px 20px 20px 3px; color:#46409f; font-size:clamp(16px,1.7vw,23px); font-weight:750; box-shadow:0 8px 30px #52559521 }
+.hello { top:8%; left:1%; transform:rotate(-9deg) scaleX(1); border-radius:20px 20px 3px }
+.hi { right:1%; bottom:10%; transform:rotate(7deg); background:#5548c4; color:white; border-radius:3px 20px 20px }
+.star { position:absolute; color:#ffb136; font-size:38px }
+.s1 { top:-1%; right:17% }
+.s2 { bottom:6%; left:12%; color:#7667ed; font-size:45px }
+.s3 { top:41%; right:4%; color:white }
+section { padding:70px 0 }
+.row { justify-content:space-between; gap:20px; flex-wrap:wrap }
+.switch { border-radius:13px; background:#f1f2fa; padding:4px }
+button { color:var(--dim); border:0; background:none; padding:9px 18px; border-radius:10px; font:600 14px "Microsoft YaHei",sans-serif; cursor:pointer }
+button[aria-pressed=true] { color:var(--accent); background:white; box-shadow:0 2px 6px #36357920 }
+#screen { display:block; border:1px solid var(--line); margin:27px 0 38px; border-radius:18px; overflow:hidden; box-shadow:0 16px 42px #38338112 }
+#screen img { display:block; width:100%; height:auto }
+.features,.cards,ol { display:grid; gap:34px; grid-template-columns:repeat(3,1fr) }
+b { font-size:19px }
+article p,li p,.tint p { font-size:15px }
+.tint { background:#f6f7ff }
+.cards { margin:26px 0 18px; grid-template-columns:1fr 1fr; gap:22px }
+.cards article { border-radius:20px; background:white; padding:28px; border:1px solid var(--line) }
+.cards svg { width:42px; float:left; margin:-7px 12px 0 0 }
+h3 { font-size:22px; margin-bottom:20px }
+.cards p { margin-bottom:18px }
+ol { list-style:none; padding:0; margin:32px 0; counter-reset:step }
+li:before { display:block; counter-increment:step; content:"0"counter(step); font-size:24px; font-weight:bold; color:var(--accent) }
+details { padding:17px 0; border-top:1px solid var(--line) }
+summary { cursor:pointer; font-weight:600 }
+footer { border-top:1px solid var(--line); padding:23px 0; color:var(--dim); font-size:14px }
+@keyframes drift { 50% { transform:translateY(-9px) rotate(3deg) } }
+@media(max-width:800px) {
+  nav { gap:16px; height:64px; font-size:14px }
+  nav a[href="#editor"] { display:none }
+  .hero { grid-template-columns:1fr; padding:32px 0 45px; text-align:center }
+  .art { grid-row:1; width:min(73%,300px); margin:0 auto 22px }
+  .bubble { padding:5px 13px; font-size:15px }
+  .hello { left:-5% }
+  .hi { right:-6% }
+  .star { font-size:25px }
+  .intro p { margin:14px auto 20px; font-size:16px }
+  .version { margin:auto }
+  h1 { font-size:47px; margin-top:12px }
+  .buttons { justify-content:center; font-size:15px; gap:16px }
+  .download { padding:13px 17px }
+  .cards,.features,ol { grid-template-columns:1fr; gap:16px }
+  section { padding:43px 0 }
+  .cards article { padding:22px }
+  .brand { font-size:18px; gap:6px }
+  .brand img { width:31px; height:31px }
+  .git { padding:4px 8px }
+  #screen { margin:18px 0 24px; border-radius:9px }
+}
+@media(max-width:480px) {
+  nav a[href="#plugins"] { display:none }
+  nav { gap:12px }
+  .wrap { width:91% }
+  small { font-size:12px }
+}
+@media(prefers-reduced-motion:reduce) {
+  :root { scroll-behavior:auto }
+  * { animation:none!important; transition:none!important }
+}
