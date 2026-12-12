@@ -13,7 +13,7 @@ function pluginMark(id) {
 async function pluginStore(options = {}) {
   popup('插件仓库', '<section id="plugin-store">' +
     '<div class="plugin-head"><div><strong>游戏插件</strong><small>GitHub · azathrix/HoshiMew</small></div>' +
-    '<button id="plugin-refresh">检查更新</button></div>' +
+    '<div><button id="plugin-network">网络设置</button> <button id="plugin-refresh">检查更新</button></div></div>' +
     '<div id="plugin-message" role="status"></div><div id="plugin-items"></div>' +
     '<div class="plugin-note">游戏插件可以读写本机文件。仅安装你信任的代码，下载和离线安装均校验官方 SHA-256。</div>' +
     '<div class="formend"><input id="plugin-file" type="file" accept=".zip" hidden>' +
@@ -73,7 +73,7 @@ async function pluginStore(options = {}) {
       say(updates ? updates + ' 个插件可以更新' : '已同步 GitHub 仓库');
       render(value);
     } catch (error) {
-      if (ticket === sequence) say(error.message + '。当前显示本机清单。', true);
+      if (ticket === sequence && alive()) say(error.message + '。当前显示本机清单。', true);
     } finally {
       btn.disabled = false;
       btn.textContent = '检查更新';
@@ -89,6 +89,16 @@ async function pluginStore(options = {}) {
     controls.forEach(b => b.disabled = true);
     host.setAttribute('aria-busy', 'true');
     say(action === 'install' ? '正在下载并校验 ' + title + '…' : '正在处理 ' + title + '…');
+    const timer = action === 'install' && setInterval(async () => {
+      if (!alive() || !busy) return;
+      try {
+        const info = await api('plugin-progress');
+        if (info.total && alive() && busy) say([title, info.source,
+          Math.floor(100 * info.received / info.total) + '%', info.switches ? '正在换源' : ''].filter(Boolean).join(' · '));
+      } catch (error) {
+        if (alive() && busy) say(error.message, true);
+      }
+    }, 500);
     try {
       const value = await send('plugin-' + action, archive ? { archive } : { id: p.id, sha256: p.sha256 });
       render(value);
@@ -98,6 +108,7 @@ async function pluginStore(options = {}) {
     } catch (error) {
       say(error.message, true);
     } finally {
+      clearInterval(timer);
       controls.forEach(b => b.disabled = false);
       host.removeAttribute('aria-busy');
       busy = false;
@@ -111,6 +122,7 @@ async function pluginStore(options = {}) {
     if (action === 'use') return openGame(item.id);
     await change(action, item);
   });
+  click('plugin-network', () => networkDialog(() => pluginStore(options)));
   click('plugin-refresh', refresh);
   click('plugin-folder', () => window.desktop ? window.desktop.showDirectory(state.pluginDirectory) : say(state.pluginDirectory));
   click('plugin-close', () => options.draft ? openGame(options.preferred) : $('modal').close());

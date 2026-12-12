@@ -208,6 +208,13 @@ def render_scene(
             )
             if plan['kind'] in ('ui', 'buttons', 'atlas'):
                 output, plan['cleaned'] = remove_stroke_tails(source, output)
+            if plan.get('editBounds'):
+                # A retry may redraw the entire scene. Keep only the original OCR regions.
+                with Image.open(BytesIO(source)) as src, Image.open(BytesIO(output)) as drawn:
+                    clipped = src.convert('RGBA')
+                    for rect in plan['editBounds']:
+                        clipped.paste(drawn.crop(rect).convert('RGBA'), tuple(rect))
+                    output = encode(clipped)
             remote = ''
             if save:
                 plan['candidate'] = project.put(output)
@@ -219,6 +226,8 @@ def render_scene(
         drift=misplaced(plan,actual,boxes,size) if counts==expected and plan['kind'] in ('buttons','ui','atlas') else []
         if counts == expected and not drift:
             plan['quality'] = '成图回读通过' if not attempt else '自动修复后回读通过'
+            if plan.get('sheetCount') and not attempt:
+                plan['quality'] += f" · {plan['sheetCount']} 张拼图回贴"
             if plan.get('cleaned'):
                 plan['quality'] += f' · 清理 {plan["cleaned"]} 个残留像素'
             return output
@@ -234,6 +243,44 @@ def render_scene(
         '成图回读与指定文字、位置或数量不符，已拦截异常译图。'
         + ('请核对 ' + missing if missing else '发现额外文字')
     )
+
+
+def recognize_scene(project, vision, key, source, language, stopping, progress, refresh=False, save=True):
+    identity = fingerprint('screen-v1', vision, fmt.digest(source), language)
+    cached = get_cache(project, identity) if save and not refresh else None
+    if cached:
+        progress('复用 OCR 文字与位置')
+        return cached
+    progress('OCR · 检查可翻译文字')
+    result = inspect_image(vision, key, source, language, stopping, progress)
+    if result[0] == 'none':
+        with Image.open(BytesIO(source)) as image:
+            visible = image.convert('RGBA').getchannel('A').getbbox()
+        if visible:
+            progress('切换背景复核无文字图片')
+            result = inspect_image(vision, key, source, language, stopping, progress, light=True)
+    if save:
+        with project.db() as db:
+            remember(db, identity, result)
+    return result
+
+
+def screen(project, cfg, settings, row, stopping, progress, force):
+    options = model_center.policy(cfg)
+    profile = options['roles'].get('vision') or json.loads(cfg.get('text', '{}'))
+    if not profile.get('address') or not profile.get('model'):
+        raise ValueError('请在 AI 中心为文字识别选择支持看图的模型')
+    vision = dict(address=profile['address'], model=profile['model'])
+    if not options['roles'].get('vision') and settings.get('visionModel'):
+        vision['model'] = settings['visionModel']
+    if options['prompts'].get('vision'):
+        vision['instruction'] = options['prompts']['vision']
+    key = project.credentials.get('text', vision['address'])
+    source = project.blob(row['source']).read_bytes()
+    kind, names, boxes = recognize_scene(project, vision, key, source, cfg['sourceLanguage'], stopping,
+                                         progress, refresh=force)
+    note = f'OCR · 发现 {len(names)} 条文字，待翻译' if names else 'OCR · 无可译文字，跳过绘图'
+    return dict(kind=kind, names=names, boxes=boxes, count=len(names), source=row['source'], quality=note)
 
 
 def run(
@@ -253,6 +300,7 @@ def run(
     custom=None,
     force=False,
     text=None,
+    prepare_only=False,
 ):
     custom = custom or {}
     language = cfg['sourceLanguage']
@@ -348,6 +396,8 @@ def run(
     plan.setdefault('layout', 'atlas' if regular else 'scene')
     atlas_mode = plan['layout'] in ('atlas', 'states')
     glyph_keys = []
+    if prepare_only and atlas_mode:
+        return None
     if atlas_mode:
         boxes = [[list(label.box) for label in group] for group in groups]
         if plan.get('boxes', boxes) != boxes:
@@ -381,13 +431,8 @@ def run(
             raise ImageQualityError('存在无法辨认的按钮，重试仅补识别缺少的文字')
         plan['names'] = names
     elif 'names' not in plan:
-        progress('自动分类 · 检查可翻译文字')
-        kind, names, boxes = inspect_image(vision, text_key, source, language, stopping, progress)
-        if kind == 'none' and image.getchannel('A').getbbox():
-            progress('切换背景复核无文字图片')
-            kind, names, boxes = inspect_image(
-                vision, text_key, source, language, stopping, progress, light=True
-            )
+        kind, names, boxes = recognize_scene(project, vision, text_key, source, language, stopping, progress,
+                                              refresh=force, save=bool(save))
         plan.update(kind=kind, names=names, raw=names, boxes=boxes)
         persist()
     names = plan['names']
@@ -435,6 +480,8 @@ def run(
         plan.pop('translations')
         persist()
     targets = plan['targets']
+    if prepare_only:
+        return None
     if atlas_mode:
         for name, target in zip(names, targets, strict=True):
             glyph_keys.append(fingerprint('glyph', profile, name, target))

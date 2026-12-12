@@ -70,6 +70,101 @@ class ImagePipelineTests(unittest.TestCase):
         self.assertEqual(jobs.enqueue(self.p, scope or {}), 1)
         self.drain()
 
+    def test_ocr_only_reuses_positions_and_skips_icon_without_drawing(self):
+        self.path.with_name('ICON.png').write_bytes(self.out)
+        self.p.scan()
+        with patch.object(pipeline, 'inspect_image', side_effect=[LABELS, EMPTY, EMPTY]) as inspect:
+            self.assertEqual(jobs.enqueue(self.p, {'ocrOnly': True}), 2)
+            self.drain()
+            self.assertEqual(inspect.call_count, 3)
+        self.network.assert_not_called()
+        self.assertEqual(self.p.page({'status': 'no_text'})['total'], 1)
+        self.assertEqual(self.p.page({'status': 'missing'})['total'], 1)
+        with (
+            patch.object(pipeline, 'inspect_image', side_effect=[VALID]) as verify,
+            patch.object(ai, 'translate_image', return_value=self.out) as draw,
+        ):
+            self.submit()
+            self.assertEqual(verify.call_count, 1)
+            self.assertEqual(draw.call_count, 1)
+        self.assertEqual(jobs.enqueue(self.p, {}), 0)
+
+    def test_sheet_shares_one_draw_and_preserves_originals(self):
+        from io import BytesIO
+
+        second = self.path.with_name('OTHER.png')
+        second.write_bytes(encode(Image.new('RGBA', (120, 55), (100, 80, 90, 128))))
+        self.p.scan()
+
+        def draw(settings, key, source, *args, assigned):
+            with Image.open(BytesIO(source)) as page:
+                self.assertEqual(page.size, (1024, 1024))
+                self.assertEqual(len(assigned['替换表']), 2)
+                for label in assigned['替换表']:
+                    self.assertEqual(label['指定译文'], '分享')
+                    x, y, _, _ = label['位置']
+                    page.putpixel((x, y), (252, 170, 0, 255))
+                return encode(page)
+
+        with (
+            patch.object(pipeline, 'inspect_image', side_effect=[LABELS, LABELS, VALID, VALID]),
+            patch.object(ai, 'translate_image', side_effect=draw) as renderer,
+        ):
+            self.assertEqual(jobs.enqueue(self.p, {}), 2)
+            self.drain()
+        self.assertEqual(renderer.call_count, 1)
+        self.assertEqual(jobs.jobs(self.p)[0]['state'], 'done')
+        for row in self.p.page({'reader': 'png'})['rows']:
+            with Image.open(self.p.blob(row['source'])) as original, Image.open(self.p.blob(row['target'])) as result:
+                expected = original.convert('RGBA')
+                expected.putpixel((2,3), (252, 170, 0, 255))
+                self.assertEqual(result.size, expected.size)
+                self.assertEqual(result.tobytes(), expected.tobytes())
+
+    def test_ocr_only_needs_no_drawing_model_and_rejects_malformed_results(self):
+        with self.p.db() as db:
+            db.execute("DELETE FROM config WHERE key='image'")
+        with patch.object(ai, 'request', return_value={'choices': [{'message': {'content':'{}'}}]}):
+            self.assertEqual(jobs.enqueue(self.p, {'ocrOnly': True}), 1)
+            self.drain()
+        job = jobs.jobs(self.p)[0]
+        self.assertEqual(job['state'], 'failed')
+        self.assertEqual(self.p.page({'status':'missing'})['total'], 1)
+        answer = {'choices': [{'message': {'content':'{"kind":"none","labels":[]}'}}]}
+        with patch.object(ai, 'request', return_value=answer) as vision:
+            jobs.control(self.p, job['id'], 'retry')
+            self.drain()
+        self.assertEqual(vision.call_count, 2)
+        self.assertEqual(jobs.jobs(self.p)[0]['withoutText'], 1)
+        self.assertEqual(self.p.page({'status':'no_text'})['total'], 1)
+
+    def test_sheet_resumes_remote_id_without_resubmitting_or_repeating_ocr(self):
+        self.path.with_name('SECOND.png').write_bytes(self.out)
+        self.p.scan()
+        seen = []
+
+        def render(settings, key, source, path, terms, remote, checkpoint, stop, progress, assigned):
+            seen.append((remote,source,assigned))
+            if not remote:
+                checkpoint('paid')
+                raise ai.TemporaryModelError('interrupted')
+            return source
+
+        with (
+            patch.object(pipeline, 'inspect_image', side_effect=[LABELS,LABELS,VALID,VALID]) as ocr,
+            patch.object(ai, 'translate_image', side_effect=render),
+        ):
+            self.assertEqual(jobs.enqueue(self.p, {}), 2)
+            self.drain()
+            job = jobs.jobs(self.p)[0]
+            self.assertEqual(job['state'], 'failed')
+            jobs.control(self.p, job['id'], 'retry')
+            self.drain()
+        self.assertEqual([r[0] for r in seen], ['', 'paid'])
+        self.assertEqual(seen[0][1:],seen[1][1:])
+        self.assertEqual(ocr.call_count, 4)
+        self.assertEqual(jobs.jobs(self.p)[0]['state'], 'done')
+
     def test_same_count_swapped_labels_trigger_repair(self):
         plan={'targets':['返回','开始'],'boxes':[[[10,5,30,20]],[[90,5,110,20]]]}
         self.assertEqual(pipeline.misplaced(plan,plan['targets'],plan['boxes'],(120,30)),[])

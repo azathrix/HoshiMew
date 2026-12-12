@@ -90,7 +90,7 @@ function updateJobRow(node, j, latestScan) {
   const flow = j.kind === 'workflow',
     confirming = flow && j.progress.step === 'confirm' && j.state === 'paused';
   node.querySelector('.job-title').textContent =
-    (j.image ? '图片翻译 · ' + j.image.path.split('/').pop() : j.name) +
+    (j.image ? j.name.split(' · ')[0] + ' · ' + j.image.path.split('/').pop() : j.name) +
     (flow && j.state === 'running' && j.progress.step ? ' · ' + flowTitles[j.progress.step] : '');
   toggle.title = (j.image?.path || j.name) + ' · #' + j.id;
   node.querySelector('.jobstate').textContent = j.stopping
@@ -124,7 +124,8 @@ function updateJobRow(node, j, latestScan) {
     [
       j.image ? j.image.path + (j.image.slot === 'image' ? '' : ' · 区域 ' + j.image.slot.slice(7)) : '',
       j.image?.translated ? '已生成工程译图 · 游戏内生效需构建并应用' :
-        j.image?.status === 'no_text' ? '未识别到文字，已保留原图' : '',
+        j.withoutText != null ? '发现文字 ' + ((j.counts.done || 0) - j.withoutText) + ' 张 · 跳过无字图 ' + j.withoutText + ' 张' :
+          j.image?.status === 'no_text' ? '未识别到文字，已保留原图' : '',
       stage,
       metrics !== stage ? metrics : '',
       current,

@@ -236,6 +236,10 @@ class Project:
                 info['protocol'] = item['protocol']
                 if 'smart' in item:
                     info['smart'] = bool(item['smart'])
+                    size = item.get('sheetSize', 1024)
+                    if type(size) is not int or size not in (0, 512, 1024, 1536, 2048):
+                        raise ValueError('拼图尺寸无效')
+                    info['sheetSize'] = size
                 if item.get('smart') or item.get('atlas'):
                     info['atlas'] = True
                     info['visionModel'] = str(item.get('visionModel', '')).strip()

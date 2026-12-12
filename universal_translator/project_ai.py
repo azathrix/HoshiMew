@@ -13,12 +13,12 @@ from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, Request
 
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 
-from . import image_matte, model_center, text_cli
+from . import image_matte, model_center, network, text_cli
 from .server_prompt import INSTRUCTIONS
 
 
@@ -75,7 +75,7 @@ def _request(url, data, key, media, binary):
         data if data is None or isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode()
     )
     try:
-        with build_opener(NoRedirect()).open(
+        with network.opener(url, 'ai', NoRedirect()).open(
             Request(url, data=payload, headers=headers), timeout=ctx.options['timeout'] if ctx else 180
         ) as response:
             raw = response.read(40_000_001)
@@ -181,6 +181,7 @@ def ollama_cli(args, prompt=None):
         result = subprocess.run(
             [executable, *args],
             input=prompt or '',
+            env=network.cli_env(),
             capture_output=True,
             encoding='utf8',
             errors='replace',
@@ -589,10 +590,11 @@ def generate_image(settings, key, image, prompt, remote, checkpoint, stopping, p
     if ctx and ctx.options['prompts'].get('image'):
         prompt += '\n' + ctx.options['prompts']['image']
     if settings.get('protocol') == 'grsai':
-        ratio = 1024 / max(image.size)
+        side = settings.get('canvasSize', 1024)
+        ratio = side / max(image.size)
         size = tuple(max(1, round(n * ratio)) for n in image.size)
-        left, top = ((1024 - size[0]) // 2, (1024 - size[1]) // 2)
-        canvas = Image.new(image.mode, (1024, 1024), colour or (0, 0, 0, 0))
+        left, top = ((side - size[0]) // 2, (side - size[1]) // 2)
+        canvas = Image.new(image.mode, (side, side), colour or (0, 0, 0, 0))
         canvas.paste(image.resize(size, Image.Resampling.LANCZOS), (left, top))
         reference = BytesIO()
         canvas.save(reference, 'PNG')
@@ -607,7 +609,7 @@ def generate_image(settings, key, image, prompt, remote, checkpoint, stopping, p
                     'model': settings['model'],
                     'prompt': prompt + ' 保持画布四周留白与原图主体坐标。',
                     'images': ['data:image/png;base64,' + base64.b64encode(reference.getvalue()).decode()],
-                    'aspectRatio': '1024x1024',
+                    'aspectRatio': f'{side}x{side}',
                     'background': 'opaque' if colour else 'transparent',
                     'quality': 'auto',
                     'replyType': 'async',
@@ -655,7 +657,7 @@ def generate_image(settings, key, image, prompt, remote, checkpoint, stopping, p
         with Image.open(BytesIO(data)) as result:
             if result.width != result.height or result.width * result.height > 40_000_000:
                 raise image_matte.ImageQualityError('图片服务返回的画幅与参考图不一致')
-            restored = result.convert('RGBA').resize((1024, 1024), Image.Resampling.LANCZOS)
+            restored = result.convert('RGBA').resize((side, side), Image.Resampling.LANCZOS)
             cropped = restored.crop((left, top, left + size[0], top + size[1])).resize(
                 image.size, Image.Resampling.LANCZOS
             )
@@ -667,7 +669,10 @@ def generate_image(settings, key, image, prompt, remote, checkpoint, stopping, p
         image.save(source, 'PNG')
         boundary = uuid.uuid4().hex
         parts = []
-        for field, value in [('model', settings['model']), ('prompt', prompt)]:
+        fields = [('model', settings['model']), ('prompt', prompt)]
+        if side := settings.get('canvasSize'):
+            fields.append(('size', f'{side}x{side}'))
+        for field, value in fields:
             parts.append(
                 f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"\r\n\r\n{value}\r\n'.encode()
             )

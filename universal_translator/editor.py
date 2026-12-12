@@ -10,7 +10,9 @@ from .project import Project
 from .project_ai import Credentials
 from .project_formats import READERS
 from .project_import import resolve_source
-from .plugin_store import PluginStore
+from .plugin_store import BASE, PluginStore, parse_catalog
+from . import network
+from .downloads import metadata
 
 
 class Editor:
@@ -107,6 +109,16 @@ class Editor:
         project_jobs.start(p)
 
     def dispatch(self, method, action, data):
+        if method == 'GET' and action == 'plugin-progress':
+            return self.store.transfer.progress.copy()
+        if method == 'GET' and action == 'network':
+            return network.settings()
+        if method == 'POST' and action == 'network':
+            return network.configure(self.shared.path.parent, data)
+        if method == 'POST' and action == 'network-test':
+            cfg = network.validate(data)
+            catalog = parse_catalog(metadata(BASE + 'catalog.json', 256 * 1024, cfg))
+            return {'plugins': len(catalog)}
         if (method == 'GET' and action == 'plugin-list') or (
             method == 'POST' and action in {'plugin-refresh','plugin-install','plugin-import','plugin-remove','plugin-rollback'}
         ):

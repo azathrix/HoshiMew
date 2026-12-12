@@ -67,6 +67,7 @@ function settings(afterSave, initialTab = 'text') {
       if (tab === 'image') {
         v.protocol = $('protocol').value;
         v.smart = $('smart-mode').checked;
+        if ($('sheet-size')) v.sheetSize = Number($('sheet-size').value);
         v.atlas = v.smart || !!$('atlas-mode')?.checked;
         if ($('vision-model')) v.visionModel = $('vision-model').value.trim();
       }
@@ -173,6 +174,7 @@ function settings(afterSave, initialTab = 'text') {
         ['image', '图片 AI'],
         ['policy', '翻译方案'],
         ['project', '工程与构建'],
+        ['network', '网络与代理'],
       ]
         .map(
           ([key, label]) =>
@@ -238,7 +240,11 @@ function settings(afterSave, initialTab = 'text') {
         (tab === 'image'
           ? '<div class="atlas-settings"><label><input type="checkbox" id="smart-mode">自动识图与质检</label>' +
             (v.smart
-              ? '<small>自动区分图集、普通图片和无文字资源。图片文字进入条目浏览器，译图回读不符时最多重新生成一次。识字与回读会使用模型额度。</small>'
+              ? '<small>先做 OCR，无文字就跳过绘图。识字与回读会使用模型额度。</small>' +
+                '<label>文字区域合并画布 <select id="sheet-size">' +
+                [0, 512, 1024, 1536, 2048].map(n => '<option value="' + n + '"' +
+                  (n === (v.sheetSize ?? 1024) ? ' selected' : '') + '>' + (n ? n + ' × ' + n : '关闭，按原图提交') + '</option>').join('') +
+                '</select></label><small>按原尺寸裁剪文字区域，尽量合并多张图片。请选择绘图接口支持的尺寸。</small>'
               : '<label><input type="checkbox" id="atlas-mode">仅识别规则按钮图集</label>') +
             (v.smart || v.atlas
               ? (v.smart ? '' : '<small>仅识别重复的实色字形，其他图片直接交给图片模型。</small>') +
@@ -277,6 +283,7 @@ function settings(afterSave, initialTab = 'text') {
         (b) =>
           (b.onclick = () => {
             read();
+            if (b.dataset.tab === 'network') return run(() => networkDialog(render))();
             tab = b.dataset.tab;
             render();
           }),

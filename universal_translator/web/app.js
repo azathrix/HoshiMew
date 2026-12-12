@@ -300,7 +300,7 @@ async function home() {
   state.assets = [];
   $('filter').value = '';
   $('search').value = '';
-  $('ai-center').disabled = $('settings').disabled = $('terms').disabled = !v.project;
+  $('ai-center').disabled = $('terms').disabled = !v.project;
   desk.load(v.project?.config.dockLayout ? JSON.parse(v.project.config.dockLayout) : null);
   for (const id of [
     'scan',
@@ -497,6 +497,7 @@ function imageAnalysis(meta) {
     reuse +
     '</b><span>' +
     esc(meta.quality || '处理中') +
+    (meta.names?.length ? '<br>' + esc(meta.names.slice(0, 6).join(' · ')) + (meta.names.length > 6 ? '…' : '') : '') +
     '</span></div>'
   );
 }
@@ -778,6 +779,12 @@ function detail() {
     });
   if (r.reader === 'png' && r.slot === 'image') {
     const b = document.createElement('button');
+    if (!r.target && ['missing', 'changed', 'no_text'].includes(r.status)) {
+      const ocr = document.createElement('button');
+      ocr.textContent = '仅识图';
+      ocr.onclick = run(() => submitOcr({ ids: [r.id] }));
+      $('approve').before(ocr);
+    }
     b.textContent = '划分翻译区域';
     b.onclick = run(() => regionEditor(r));
     $('approve').before(b);
@@ -1106,7 +1113,15 @@ async function glossary() {
 click('dismiss', () => $('modal').close());
 click('new', createDialog);
 click('open', openDialog);
+let menuTimer;
+function hideMenu() {
+  clearTimeout(menuTimer);
+  $('menu-pop').hidden = true;
+  document.querySelectorAll('.menulinks [aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
 function menu(anchor, items) {
+  hideMenu();
+  if (anchor.closest('.menulinks')) anchor.setAttribute('aria-expanded', 'true');
   const m = $('menu-pop');
   m.replaceChildren();
   for (const item of items) {
@@ -1117,7 +1132,7 @@ function menu(anchor, items) {
     const btn = document.createElement('button');
     btn.textContent = item[0];
     btn.onclick = run(async () => {
-      m.hidden = true;
+      hideMenu();
       await item[1]();
     });
     m.append(btn);
@@ -1135,7 +1150,7 @@ function windowMenu(anchor) {
 }
 click('plugin-menu', () => pluginStore());
 click('hub-plugins', () => pluginStore());
-click('file-menu', () =>
+function fileMenu() {
   menu($('file-menu'), [
     ['新建翻译工程…', createDialog],
     ['打开工程…', openDialog],
@@ -1162,9 +1177,11 @@ click('file-menu', () =>
         ]
       : []),
     ['插件仓库…', () => pluginStore()],
+    ['网络与代理…', () => networkDialog()],
     ...state.recent.map((r) => [r.name, () => openProject(r.root)]),
-  ]),
-);
+  ]);
+}
+click('file-menu', fileMenu);
 click('layout-menu', () => windowMenu($('layout-menu')));
 click('layout-short', () => windowMenu($('layout-short')));
 click('focus', desk.focus);
@@ -1183,14 +1200,52 @@ click('tree-reset', async () => {
   paintOverview();
   await changeFilter();
 });
-document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('#menu-pop,#layout-menu,#layout-short,#file-menu')) $('menu-pop').hidden = true;
+const menuItems = {
+  terms: [['工程术语库…', glossary], ['AI 术语候选…', () => modelCenter('terms')]],
+  'ai-center': [['角色与提示词…', () => modelCenter()], ['模型预设…', () => modelCenter('models')],
+    ['任务限制…', () => modelCenter('limits')], ['用量统计…', () => modelCenter('usage')]],
+  'plugin-menu': [['管理游戏插件…', () => pluginStore()], ['网络与代理…', () => networkDialog()]],
+};
+for (const button of document.querySelectorAll('.menulinks button')) {
+  const show = () => {
+    if (button.disabled || $('modal').open) return;
+    if (button.id === 'file-menu') return fileMenu();
+    if (button.id === 'layout-menu') return windowMenu(button);
+    if (button.id === 'settings') {
+      const choices = state.project ? [['文本 AI…', () => settings()], ['图片 AI 与识图…', () => settings(null, 'image')],
+        ['翻译方案…', () => settings(null, 'policy')], ['工程与构建…', () => settings(null, 'project')]] : [];
+      return menu(button, [...choices, ['网络与代理…', () => networkDialog()]]);
+    }
+    if (menuItems[button.id]) menu(button, menuItems[button.id]);
+  };
+  button.setAttribute('aria-expanded', 'false');
+  button.addEventListener('pointerenter', e => {
+    if (e.pointerType === 'touch') return;
+    clearTimeout(menuTimer);
+    menuTimer = setTimeout(show, $('menu-pop').hidden ? 180 : 50);
+  });
+  button.addEventListener('pointerleave', () => {
+    clearTimeout(menuTimer);
+    menuTimer = setTimeout(hideMenu, 280);
+  });
+  button.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    show();
+    $('menu-pop').querySelector('button')?.focus();
+  });
+}
+$('menu-pop').onpointerenter = () => clearTimeout(menuTimer);
+$('menu-pop').onpointerleave = () => { menuTimer = setTimeout(hideMenu, 280); };
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#menu-pop')) hideMenu();
 });
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') $('menu-pop').hidden = true;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') hideMenu();
 });
+window.addEventListener('blur', hideMenu);
 
-click('settings', () => settings());
+click('settings', () => state.project ? settings() : networkDialog());
 click('terms', glossary);
 click('ai-center', () => modelCenter());
 click('scan', () => operation('scan'));

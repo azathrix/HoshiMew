@@ -77,7 +77,7 @@ async function batchDialog(scope) {
       ' 已在排队的相同修订会自动跳过。</p>' +
       '<p id="smart-cost" class="batch-rule" hidden>自动识图会调用视觉模型识别和回读。无文字图片跳过生成，成图不合格最多自动重绘一次。重译图片会重新请求模型。</p>' +
       modelNotice() +
-      '<div class="formend"><button id="batch-cancel">取消</button><button class="primary" id="batch-submit" disabled>正在统计…</button></div>',
+      '<div class="formend"><button id="batch-ocr" hidden>仅识图</button><button id="batch-cancel">取消</button><button class="primary" id="batch-submit" disabled>正在统计…</button></div>',
   );
   const submit = $('batch-submit'),
     token = state.token;
@@ -90,6 +90,7 @@ async function batchDialog(scope) {
     if (!current()) return;
     $('batch-text').textContent = counts.text.toLocaleString();
     $('batch-image').textContent = counts.image.toLocaleString();
+    $('batch-ocr').hidden = !counts.image;
     const image = JSON.parse(state.project.config.image || '{}');
     $('smart-cost').hidden = !(
       counts.image &&
@@ -99,6 +100,7 @@ async function batchDialog(scope) {
     submit.textContent = total ? '提交 ' + total.toLocaleString() + ' 项翻译' : '没有可提交的条目';
     submit.disabled = !total;
   }
+  click('batch-ocr', () => submitOcr(scope));
   click('batch-submit', async () => {
     if (submit.disabled) return;
     submit.disabled = true;
@@ -258,4 +260,17 @@ async function autoConfirm(job) {
     }
   });
   await recount();
+}
+
+async function submitOcr(scope) {
+  const payload = { ...scope, kinds: ['image'], ocrOnly: true };
+  const expected = await send('queue-preview', payload);
+  if (!expected.image) return notice('范围内没有可识别的未译整图');
+  if (!confirm('识别 ' + expected.image.toLocaleString() + ' 张未译图片？将调用视觉模型，无字图会自动跳过，不调用绘图模型。')) return;
+  const result = await send('queue', { ...payload, expected });
+  $('modal').close();
+  state.selected.clear();
+  buttons();
+  notice('已提交 ' + result.count + ' 张图片识字');
+  await poll();
 }

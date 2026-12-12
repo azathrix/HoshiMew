@@ -27,7 +27,7 @@ async function initEditorUpdates(desktop) {
     $('auto-update').checked = enabled;
     $('update-note').textContent = phase === 'error' ? message
       : phase === 'ready' ? '安装包已校验。保存译文并暂停工程任务后，即可重启安装。'
-      : phase === 'downloading' ? '已下载 ' + percent + '%，可关闭此面板继续工作。'
+      : phase === 'downloading' ? [value.source, '已下载 ' + percent + '%', value.switches ? '已切换下载源' : '', '中断后重试可续传'].filter(Boolean).join(' · ')
       : '安装前会等待你确认。游戏插件在「插件仓库」单独更新。';
     $('update-progress').hidden = phase !== 'downloading';
     $('update-progress').value = percent;
@@ -44,9 +44,10 @@ async function initEditorUpdates(desktop) {
       '<div><b>星喵译坊 · v' + esc(current.version) + '</b><div id="update-title" role="status"></div></div></div>' +
       '<progress id="update-progress" max="100"></progress>' +
       '<label><input type="checkbox" id="auto-update"> 自动检查并在后台下载正式版</label>' +
-      '<p id="update-note"></p><div class="formend"><button id="update-close">关闭</button>' +
+      '<p id="update-note"></p><div class="formend"><button id="update-network">网络设置</button><button id="update-close">关闭</button>' +
       '<button id="update-action" class="primary"></button></div></section>');
     render(current);
+    click('update-network', () => networkDialog(() => button.click()));
     click('update-close', () => $('modal').close());
     $('auto-update').onchange = run(async event => {
       try {

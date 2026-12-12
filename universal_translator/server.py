@@ -3,6 +3,7 @@ import hmac
 import json
 import os
 import sqlite3
+import shutil
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,9 +12,11 @@ from threading import Lock, Thread
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, Request
 from zipfile import BadZipFile
 
+from . import network
+from .update_feed import UpdateFeed
 from .editor import Editor
 from .plugins import PLUGINS
 from .workspace import Workspace
@@ -21,6 +24,8 @@ from .workspace import Workspace
 
 WEB = Path(__file__).with_name('web')
 STATIC = {
+    '/network.js': ('network.js', 'text/javascript'),
+    '/network.css': ('network.css', 'text/css'),
     '/updates.js': ('updates.js', 'text/javascript'),
     '/plugin-store.js': ('plugin-store.js', 'text/javascript'),
     '/plugin-store.css': ('plugin-store.css', 'text/css'),
@@ -90,7 +95,7 @@ class Provider:
         if key:
             request.add_header('Authorization', 'Bearer ' + key)
         try:
-            with build_opener(NoRedirect()).open(request, timeout=90) as response:
+            with network.opener(endpoint, 'ai', NoRedirect()).open(request, timeout=90) as response:
                 payload = json.loads(response.read(2_000_000))
         except HTTPError as error:
             raise ValueError(f'翻译服务返回 HTTP {error.code}，请检查服务配置') from None
@@ -109,6 +114,8 @@ class Server(ThreadingHTTPServer):
     def __init__(self, port, workspace, desktop_token=''):
         super().__init__(('127.0.0.1', port), Handler)
         self.workspace = workspace
+        network.configure(workspace.path.parent)
+        self.updates = UpdateFeed(workspace.path.parent)
         self.provider = Provider(workspace)
         self.editor = Editor(workspace)
         self.desktop_token = desktop_token
@@ -182,7 +189,27 @@ class Handler(BaseHTTPRequestHandler):
         provider = self.server.provider
         resource = args.get('resource', '')
         try:
-            if url.path.startswith('/api/editor/'):
+            if self.server.desktop_token and url.path.startswith('/updates/'):
+                feed = self.server.updates
+                if method == 'GET' and url.path == '/updates/latest.yml':
+                    value = feed.check()
+                elif method == 'POST' and url.path == '/updates/start':
+                    value = feed.start(json.loads(self.body(1024))['version'])
+                elif method == 'GET' and url.path == '/updates/status':
+                    value = feed.status()
+                elif method == 'GET' and feed.file and url.path == '/updates/' + feed.info['path']:
+                    with feed.file.open('rb') as stream:
+                        self.send_response(200)
+                        self.send_header('Content-Length', str(os.fstat(stream.fileno()).st_size))
+                        self.send_header('Content-Type', 'application/octet-stream')
+                        self.send_header('Cache-Control', 'no-store')
+                        self.end_headers()
+                        shutil.copyfileobj(stream, self.wfile)
+                    return
+                else:
+                    self.reply(404, {'error': '更新包尚未就绪'})
+                    return
+            elif url.path.startswith('/api/editor/'):
                 action = url.path.rsplit('/', 1)[-1]
                 fields = args if method == 'GET' else json.loads(self.body(6 * 1024**2 if action == 'plugin-import' else 256 * 1024))
                 value = self.server.editor.dispatch(method, action, fields)
@@ -282,6 +309,8 @@ def main():
         except KeyboardInterrupt:
             pass
         finally:
+            server.updates.transfer.stopping.set()
+            server.editor.store.transfer.stopping.set()
             project = server.editor.p
             if project and project.worker:
                 with project.task_lock:

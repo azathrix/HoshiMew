@@ -3,7 +3,7 @@ import threading
 import time
 import uuid
 
-from . import atlas_labels, auto_translate, image_entries, image_pipeline, model_center, workflow
+from . import atlas_labels, auto_translate, image_entries, image_pipeline, image_sheet, model_center, workflow
 from . import project_ai as ai
 from . import project_formats as fmt
 from .image_matte import ImageQualityError
@@ -196,6 +196,8 @@ def queue_candidates(p, data):
     where += """ AND NOT EXISTS (SELECT 1 FROM work w JOIN jobs j ON j.id=w.job
                    WHERE w.entry=e.id AND w.rev=e.rev AND w.state='pending'
                    AND j.state NOT IN ('cancelled','done'))"""
+    if data.get('ocrOnly'):
+        where += " AND a.reader='png' AND e.slot='image' AND e.target='' AND e.status IN ('missing','changed','no_text')"
     return VIEW + where, args
 
 
@@ -220,6 +222,8 @@ def enqueue(p, data):
         if 'expected' in data and queue_counts(db, query, args) != data['expected']:
             raise ValueError('待提交数量已变化，请重新核对本次范围')
         for image, label in [(False, '文本翻译'), (True, '图片翻译')]:
+            if data.get('ocrOnly'):
+                label = '图片识字'
             name = label + ' · ' + (data.get('group') or ('选中条目' if ids else '工程'))
             jid = db.execute(
                 "INSERT INTO jobs(name,state,force) VALUES (?,'queued',?)", (name, int(bool(ids)))
@@ -314,6 +318,11 @@ def jobs(p, state='', limit=40, jid=None):
                 row['seconds'] = int(time.monotonic() - stage[2])
             row['counts'] = counts
             row['total'] = sum(counts.values())
+            if row['name'].startswith('图片识字 · '):
+                row['withoutText'] = db.execute(
+                    "SELECT count(*) FROM atlas_work WHERE job=? AND json_extract(data,'$.kind')='none'",
+                    (row['id'],)
+                ).fetchone()[0]
             if row['total'] == 1:
                 image = db.execute(
                     """SELECT e.id,a.path,e.slot,e.status,e.active AND a.active AS active,
@@ -471,7 +480,8 @@ def perform_batch(p, jid, cfg, ctx):
     try:
         info = json.loads(cfg.get(kind, '{}'))
         reflow = job['name'] == '图片排版 · 文字更新'
-        if kind == 'image' and not info.get('model') and not reflow:
+        screen = kind == 'image' and job['name'].startswith('图片识字 · ')
+        if kind == 'image' and not info.get('model') and not reflow and not screen:
             raise ValueError(
                 '请先在模型设置中配置' + ('图片' if kind == 'image' else '文本') + '模型，然后重试'
             )
@@ -488,7 +498,11 @@ def perform_batch(p, jid, cfg, ctx):
                 terms=terms+hints
             elif hints:
                 info = {**info, 'suggestions': hints}
-        if kind == 'image':
+        if screen:
+            row = batch[0]
+            plan = image_pipeline.screen(p, cfg, info, row, halted, stage, bool(job['force']))
+            values = {str(row['id']): ''}
+        elif kind == 'image':
             row = batch[0]
             profile = json.dumps({k: v for k, v in info.items() if k != 'suggestions'}, sort_keys=True)
 
@@ -508,7 +522,7 @@ def perform_batch(p, jid, cfg, ctx):
             smart = row['reader'] == 'png' and row['slot'] == 'image' and image_pipeline.enabled(cfg, info)
             if reflow:
                 smart = True
-            if (smart or info.get('atlas')) and row['status'] != 'no_text':
+            if smart or info.get('atlas'):
                 with p.db() as db:
                     saved = db.execute(
                         'SELECT data FROM atlas_work WHERE job=? AND entry=?', (jid, row['id'])
@@ -538,6 +552,11 @@ def perform_batch(p, jid, cfg, ctx):
                     elif not info.get('model'):
                         raise ValueError('这张图片需要调用图片模型排版，请先配置')
                     elif plan.get('smart', smart and not saved):
+                        if smart and not reflow:
+                            resuming_sheet = bool(plan.get('sheet') and row['remote'])
+                            image_sheet.prepare(p, cfg, job, row, info, key, terms, plan, checkpoint, halted, stage)
+                            if resuming_sheet and plan.get('sheetDone'):
+                                args = info, key, source, row['path'], terms, '', checkpoint, halted, stage
                         custom = image_entries.overrides(p, row['id'])
                         out = image_pipeline.run(
                             p, cfg, *args, plan, save_plan, custom=custom, force=bool(job['force'])
@@ -693,12 +712,19 @@ def perform_batch(p, jid, cfg, ctx):
                     if row['reader'] in ('ldt','ftb','ftb-lang','lang'):
                         val = auto_translate.restore_breaks(row['source'], val)
                     fmt.validate_ai(row['reader'], row['source'], val, cfg['sourceLanguage'])
+                status = 'draft' if val else 'no_text'
+                if screen and plan['kind'] != 'none':
+                    status = 'changed' if row['status'] == 'changed' else 'missing'
                 written = db.execute(
                     """UPDATE entries SET target=?,status=?,rev=rev+1 WHERE id=? AND rev=?
                     AND active=1 AND asset IN (SELECT id FROM assets WHERE id=? AND active=1)""",
-                    (val, 'draft' if val else 'no_text', row['id'], row['rev'], row['asset']),
+                    (val, status, row['id'], row['rev'], row['asset']),
                 ).rowcount
-                if written and row['reader'] == 'png':
+                if written and screen:
+                    note = json.dumps(plan, ensure_ascii=False)
+                    db.execute('INSERT OR REPLACE INTO image_notes VALUES (?,?)', (row['id'], note))
+                    db.execute('INSERT OR REPLACE INTO atlas_work VALUES (?,?,?)', (jid,row['id'],note))
+                elif written and row['reader'] == 'png':
                     image_entries.publish(db, row['id'], plan)
                     image_pipeline.commit(db, plan)
                 if written and row['reader'] == 'image-text' and val != row['target']:

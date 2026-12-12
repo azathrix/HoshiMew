@@ -8,6 +8,8 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from . import network
+
 
 AGENTS = {'codex-cli': 'Codex', 'opencode-cli': 'OpenCode'}
 ENGINES = (*AGENTS, 'ollama-cli')
@@ -40,7 +42,7 @@ def executable(engine):
 
 def invoke(engine, args, prompt='', timeout=30):
     program = executable(engine)
-    env = os.environ.copy()
+    env = network.cli_env()
     for name in ('GAME_TRANSLATOR_DESKTOP_TOKEN', 'GAME_TRANSLATOR_API_KEY', 'GAME_TRANSLATOR_DATA'):
         env.pop(name, None)
     if engine == 'opencode-cli':

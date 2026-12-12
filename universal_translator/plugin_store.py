@@ -10,15 +10,13 @@ import re
 import os
 import sys
 import threading
-from http.client import HTTPException
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.error import HTTPError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile, ZIP_STORED
 
 from . import project_formats as formats
+from .downloads import Transfer, metadata
 
 BASE = 'https://raw.githubusercontent.com/azathrix/HoshiMew/main/registry/'
 CATALOG = Path(__file__).resolve().parents[1] / 'registry' / 'catalog.json'
@@ -26,25 +24,11 @@ MAX_BYTES = 4 * 1024 * 1024
 API = 1
 
 
-class Direct(HTTPRedirectHandler):
-    def redirect_request(self, *args):
-        return None
-
-
-def download(name, limit):
-    request = Request(
-        BASE + name, headers={'User-Agent': 'HoshiMew-PluginStore/1', 'Cache-Control': 'no-cache'}
-    )
-    try:
-        with build_opener(Direct).open(request, timeout=15) as response:
-            data = response.read(limit + 1)
-    except HTTPError as exc:
-        raise ValueError(f'GitHub 返回 HTTP {exc.code}，请稍后刷新或从本地安装 ZIP') from None
-    except (OSError, HTTPException):
-        raise ValueError('无法连接 GitHub，请检查网络或从本地安装 ZIP') from None
-    if len(data) > limit:
-        raise ValueError('插件下载内容超出限制')
-    return data
+def download(name, limit, transfer=None, digest=None):
+    if transfer is None:
+        return metadata(BASE + name, limit)
+    path = transfer.download(BASE + name, limit, digest, 'sha256')
+    return path.read_bytes()
 
 
 def version(value):
@@ -133,6 +117,7 @@ def atomic(path, content):
 
 class PluginStore:
     def __init__(self, root):
+        self.transfer = Transfer(root)
         self.root = root / 'game-plugins'
         self.root.mkdir(exist_ok=True)
         self.lock = threading.RLock()
@@ -273,7 +258,7 @@ class PluginStore:
                 if item['sha256'] != current['sha256']:
                     raise ValueError('拒绝用旧包或同版本不同内容覆盖已安装的插件')
             if action == 'plugin-install':
-                raw = download(key + '.zip', item['size'])
+                raw = download(key + '.zip', item['size'], self.transfer, item['sha256'])
             return self.install(item, raw)
 
     def install(self, item, raw):
