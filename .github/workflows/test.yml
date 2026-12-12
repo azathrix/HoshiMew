@@ -26,6 +26,7 @@ jobs:
               detail = message[-1400:].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
               print(f'::error title={test.id()}::{detail}')
           sys.exit(not result.wasSuccessful())
+      - run: node --test tests/editor_updates.cjs
       - name: Check JavaScript
         shell: pwsh
         run: |
@@ -33,3 +34,45 @@ jobs:
             node --check $file.FullName
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: windows
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check tag and install dependencies
+        shell: pwsh
+        run: |
+          $version = (Get-Content universal_translator/package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -cne "v$version") { throw "Version mismatch" }
+          python -m pip install -r requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm ci --prefix universal_translator
+      - name: Package Windows editor
+        shell: pwsh
+        run: ./universal_translator/build.ps1
+      - name: Verify feed and publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $exe = "universal_translator/dist/HoshiMew-Setup-$version-x64.exe"
+          $feed = 'universal_translator/dist/latest.yml'
+          $hash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::HashData([IO.File]::ReadAllBytes($exe)))
+          $yaml = Get-Content $feed -Raw
+          if (!$yaml.Contains("version: $version") -or !$yaml.Contains("sha512: $hash") -or !$yaml.Contains((Split-Path $exe -Leaf))) {
+            throw 'Installer does not match latest.yml'
+          }
+          $notes = "release-notes/$version.md"
+          $argsList = if (Test-Path -LiteralPath $notes) { @('--notes-file', $notes) } else { @('--generate-notes') }
+          gh release create $env:GITHUB_REF_NAME $exe "$exe.blockmap" $feed --verify-tag --title "HoshiMew $version · 星喵译坊" @argsList

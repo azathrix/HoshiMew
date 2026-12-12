@@ -22,7 +22,7 @@ class DeliveryTasks(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         self.game = self.root / 'game'
         self.chapter = self.game / 'config/ftbquests/quests/chapters/intro.snbt'
         self.chapter.parent.mkdir(parents=True)
@@ -150,6 +150,20 @@ class DeliveryTasks(unittest.TestCase):
         self.assertTrue(any(t['source'] == 'Carrot' for t in second.terms()))
         build(second)
         self.assertTrue((Path(second.last_output) / 'resourcepacks/localization-zh_cn.zip').is_file())
+
+    def test_restart_checks_running_tasks_outside_visible_history(self):
+        from universal_translator.editor import Editor
+
+        editor = Editor(self.shared)
+        editor.p = self.p
+        with self.p.db() as db:
+            db.execute("INSERT INTO jobs(name,state) VALUES ('old','running')")
+            db.executemany("INSERT INTO jobs(name,state) VALUES (?, 'done')", [(str(n),) for n in range(54)])
+        with self.assertRaisesRegex(ValueError, '暂停'):
+            editor.dispatch('POST', 'check-restart', {})
+        with self.p.db() as db:
+            db.execute("UPDATE jobs SET state='paused' WHERE name='old'")
+        self.assertTrue(editor.dispatch('POST', 'check-restart', {})['ok'])
 
     def test_filtered_history_matches_before_limit_and_archives_only_finished(self):
         with self.p.db() as db:

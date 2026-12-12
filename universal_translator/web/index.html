@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/plugin-store.css" />
     <script defer src="/plugin-store.js"></script>
     <script defer src="/app.js"></script>
+    <script defer src="/updates.js"></script>
   </head>
   <body>
     <header class="menubar">
@@ -32,7 +33,7 @@
         ><button id="plugin-menu">插件仓库</button><button id="settings" disabled>设置</button><button id="layout-menu">窗口</button>
       </nav>
       <div class="menupath"><span id="game"></span><i> / </i><strong id="title">未打开工程</strong></div>
-      <div class="modes"><i class="led"></i>本地工程 · 1.3.0</div>
+      <div class="modes"><i class="led"></i>本地工程 <span id="local-version">· 1.3.1</span><button id="update-menu" hidden>检查更新</button></div>
     </header>
           <div id="hub">
             <div class="launcher">

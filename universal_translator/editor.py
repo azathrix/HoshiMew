@@ -152,8 +152,11 @@ class Editor:
             return {'ok': True}
         with self.lock:
             if method == 'POST' and action == 'check-restart':
-                if self.p and (self.p.operation or any(j['state'] in ('running','queued') for j in project_jobs.jobs(self.p))):
-                    raise ValueError('请先暂停或等待正在进行的工程任务完成')
+                if self.p:
+                    with self.p.db() as db:
+                        busy = db.execute("SELECT 1 FROM jobs WHERE state IN ('running','queued') LIMIT 1").fetchone()
+                    if self.p.operation or busy:
+                        raise ValueError('请先暂停或等待正在进行的工程任务完成')
                 return {'ok': True}
             if method == 'GET' and action == 'home':
                 return {

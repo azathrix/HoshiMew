@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Electron、Chromium、Node.js | 桌面窗口和运行环境 | [Electron](https://github.com/electron/electron)、[Node.js](https://github.com/nodejs/node) |
 | electron-builder、NSIS | Windows 安装包 | [electron-builder](https://github.com/electron-userland/electron-builder)、[NSIS](https://nsis.sourceforge.io/) |
+| electron-updater | 编辑器版本检查、下载和安装 | [electron-builder](https://github.com/electron-userland/electron-builder/tree/master/packages/electron-updater) |
 | Python、SQLite、PyInstaller | 本地服务、工程存储、封装 | [Python](https://www.python.org/)、[SQLite](https://sqlite.org/)、[PyInstaller](https://pyinstaller.org/) |
 | Pillow、NumPy | 图像处理 | [Pillow](https://github.com/python-pillow/Pillow)、[NumPy](https://github.com/numpy/numpy) |
 

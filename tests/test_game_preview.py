@@ -21,9 +21,9 @@ class GamePreviewTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        self.game = Path(directory.name) / 'game'
+        self.game = Path(directory.name).resolve() / 'game'
         self.game.mkdir()
-        self.package = Path(directory.name) / 'package'
+        self.package = Path(directory.name).resolve() / 'package'
         self.package.mkdir()
         self.original = self.game / preview.ARCHIVE
         self.translated = self.package / preview.ARCHIVE

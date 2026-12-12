@@ -21,6 +21,7 @@ from .workspace import Workspace
 
 WEB = Path(__file__).with_name('web')
 STATIC = {
+    '/updates.js': ('updates.js', 'text/javascript'),
     '/plugin-store.js': ('plugin-store.js', 'text/javascript'),
     '/plugin-store.css': ('plugin-store.css', 'text/css'),
     '/workbench.js': ('workbench.js', 'text/javascript'),

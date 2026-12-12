@@ -4,6 +4,7 @@ executableName: HoshiMew
 files:
   - desktop.cjs
   - preload.cjs
+  - updates.cjs
   - app.ico
 extraResources:
   - from: ../LICENSE
@@ -12,6 +13,10 @@ extraResources:
     to: THIRD_PARTY_NOTICES.md
   - from: .build/translator-backend
     to: backend
+publish:
+  provider: github
+  owner: azathrix
+  repo: HoshiMew
 win:
   icon: app.ico
   target: nsis

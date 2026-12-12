@@ -170,3 +170,12 @@ footer { height:27px;font-size:12px;background:#fbfcff;gap:14px }
   .job-body:not([hidden]), .dockbody:not([hidden]), #document:not([hidden]) {animation:appear .14s ease-out}
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important;animation:none!important } }
+
+.modes { display:flex;align-items:center;gap:6px;white-space:nowrap }
+#update-menu { font-size:12px;min-height:28px;padding:3px 9px }
+#editor-updates .update-heading { display:flex;gap:12px;align-items:center;margin-bottom:18px }
+#editor-updates .logo { width:46px;height:46px }
+#update-title { color:var(--accent-ink);margin-top:4px }
+#editor-updates progress { width:100%;accent-color:var(--accent);margin-bottom:16px }
+#editor-updates label { display:flex;align-items:center;gap:6px }
+#update-note { line-height:1.6;color:var(--muted);margin:8px 0 18px }

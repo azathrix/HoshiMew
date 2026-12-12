@@ -1,7 +1,9 @@
 const { app, BrowserWindow, dialog, Menu, nativeTheme, session, ipcMain, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
-const { stat } = require('node:fs/promises');
+const { existsSync } = require('node:fs');
+const { createUpdates } = require('./updates.cjs');
+const { stat, writeFile, rm } = require('node:fs/promises');
 const { join } = require('node:path');
 const { createInterface } = require('node:readline');
 
@@ -79,6 +81,20 @@ async function openWindow() {
   });
   window.once('ready-to-show', () => window.show());
   window.on('closed', () => { window = undefined; });
+  if (app.isPackaged) {
+    const { autoUpdater } = require('electron-updater');
+    const optOut = join(app.getPath('userData'), 'skip-editor-updates');
+    const updates = createUpdates(autoUpdater, app.getVersion(), !existsSync(optOut),
+      enabled => enabled ? rm(optOut, { force: true }) : writeFile(optOut, '1'),
+      value => window?.webContents.send('editor-update-state', value));
+    ipcMain.handle('editor-update', (event, action) => {
+      if (event.sender !== window?.webContents || event.senderFrame !== window.webContents.mainFrame ||
+          new URL(event.senderFrame.url).origin !== origin) return;
+      return updates(action);
+    });
+    setTimeout(() => updates('background'), 8000).unref();
+    setInterval(() => updates('background'), 6 * 60 * 60 * 1000).unref();
+  }
   await window.loadURL(origin);
 }
 
