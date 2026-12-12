@@ -18,4 +18,10 @@ python -X utf8 game_plugins/package_plugins.py
 python -X utf8 game_plugins/package_plugins.py --check
 ```
 
+## 官网与桌面版
+
+静态官网位于 `site/`，无需构建。发布者可在确认页面和截图不含个人数据后，从主分支执行 `git subtree push --prefix site origin gh-pages`，将该目录发布到 GitHub Pages。首页优先使用最新正式版的下载链接，更新版本时同步维护页面中的回退链接。
+
+桌面程序版本号需同步更新 `package.json`、锁文件、启动页和手册。在 `release-notes/` 写入对应版本说明。推送与版本号一致的 `vX.Y.Z` 标签会触发 Windows 测试和打包。发布任务核对安装包和 `latest.yml` 的 SHA-512 后，上传 EXE、blockmap 和清单到 GitHub Releases。仅在获得发版授权后推送标签。
+
 提交 PR 时说明问题、影响的读写器、复现步骤、验证结果与兼容性。贡献的原创代码采用本项目 MIT 许可。请勿提交游戏安装文件、工具二进制、工程数据库、模型响应或未经许可的素材。

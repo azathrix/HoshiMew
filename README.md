@@ -8,7 +8,7 @@
 
 **HoshiMew** is an AI-assisted game localization editor for Windows. Scan a modpack, translate missing strings, review images and build a Simplified Chinese localization package.
 
-[插件仓库](registry/) · [用户手册](universal_translator/README.md) · [开发与贡献](CONTRIBUTING.md) · [隐私与安全](SECURITY.md) · [MIT](LICENSE)
+[官方网站](https://azathrix.github.io/HoshiMew/) · [Windows 下载](https://github.com/azathrix/HoshiMew/releases/latest) · [插件仓库](registry/) · [用户手册](universal_translator/README.md) · [开发与贡献](CONTRIBUTING.md) · [隐私与安全](SECURITY.md) · [MIT](LICENSE)
 
 ## 支持范围
 
@@ -22,7 +22,7 @@
 
 ## 使用
 
-1. 安装 Windows x64 编辑器，在「插件仓库」安装所需的游戏插件。也可[下载官方 ZIP](registry/) 后从本地安装。新建工程时分别选择工程目录和游戏目录。
+1. 安装 [Windows x64 编辑器](https://github.com/azathrix/HoshiMew/releases/latest)，在「插件仓库」安装所需的游戏插件。也可[下载官方 ZIP](registry/) 后从本地安装。新建工程时分别选择工程目录和游戏目录。
 2. 在工程设置里配置文本模型并试译。可选 OpenAI 兼容接口、Ollama、LM Studio，或已安装的 Codex、OpenCode、Ollama CLI。图片识别和编辑需要对应的视觉和图片服务。
 3. 点击「一键汉化」，确认范围、费用估算和校对方案。已有译文优先保留，可以按条目重译。
 4. 展开任务查看译图和结果。先检查生成的汉化包，确认后再「构建并应用」。保留工程和备份可用于增量更新和还原。
